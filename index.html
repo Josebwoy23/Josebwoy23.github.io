@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JB PLUS APP</title>
+<script src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{font-family:'Poppins',sans-serif;box-sizing:border-box}
+body{margin:0;background:#0a0a14;color:#fff;padding:0 12px 90px 12px}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 2px}
+.video-card{background:#11111f;border:1px solid #2a2a40;border-radius:20px;overflow:hidden;margin:8px 0 16px 0}
+.video-player{background:#000;aspect-ratio:16/9;position:relative;overflow:hidden}
+.video-player iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:none}
+.video-player audio{position:absolute;top:0;left:0;width:100%;height:100%;z-index:5;background:#000}
+.player-top{position:absolute;top:0;left:0;width:100%;padding:12px;display:flex;justify-content:space-between;background:linear-gradient(to bottom,rgba(0,0,0,.9),transparent);z-index:6;pointer-events:none}
+.jb-watermark{position:absolute;bottom:14px;right:14px;background:rgba(139,92,246,.9);padding:5px 10px;border-radius:20px;font-size:9px;font-weight:800;z-index:7;pointer-events:none}
+.video-info{padding:12px;background:#1a1a2e;display:flex;justify-content:space-between;align-items:center}
+.badge-live{background:#00c853;color:#fff;padding:4px 10px;border-radius:12px;font-size:10px}
+.controls{display:flex;gap:6px;padding:10px;background:#1a1a2e;flex-wrap:wrap}
+.controls button{flex:1;padding:10px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-weight:700;cursor:pointer;min-width:60px}
+.radio-card{background:#121222;border:2px solid #00e676;border-radius:20px;padding:12px;margin:16px 0}
+.btn{padding:13px;border:none;border-radius:12px;width:100%;font-weight:700;margin:6px 0;cursor:pointer}
+input{padding:12px;width:100%;border-radius:10px;border:2px solid #2a2a40;background:#0a0a14;color:#fff;margin:6px 0}
+.fun-card{background:#1a1a2e;border:1px solid #2a2a40;border-radius:16px;padding:12px;margin:12px 0}
+.meme{width:100%;border-radius:10px;margin-top:10px}
+.v-card{flex:0 0 30%;background:linear-gradient(to bottom,#ff00ff,#800080);border-radius:10px;padding:10px;text-align:center;color:#fff}
+.v-card img{width:100%;border-radius:50%;aspect-ratio:1/1;object-fit:cover}
+.featured-videos{display:flex;gap:10px;overflow-x:auto;padding:10px 0}
+.event-banner{background:#2a0a4a;padding:12px;border-radius:10px;text-align:center;margin:10px 0}
+.admin-live,.admin-radio{display:none!important}
+.admin-panel{background:#0a0a14;border:2px solid #ff0066;border-radius:12px;padding:12px;margin:10px}
+.admin-panel.radio{border-color:#00e676}
+audio,video{width:100%;border-radius:10px;margin-top:10px}
+</style>
+</head>
+<body>
+
+<div class="topbar"><b id="secretTapLive">JB <span style="color:#8b5cf6">PLUS APP</span></b><span style="color:#00e676;font-size:11px">● Kampala Uganda</span></div>
+
+<div class="video-card">
+  <div class="video-player"><div id="ytLive"></div><audio id="fillerAudio" controls style="display:none"></audio>
+  <div class="player-top"><span style="font-size:11px;font-weight:700">Streaming now </span><span id="feedLabel" style="font-size:9px;background:rgba(255,0,102,.9);padding:4px 8px;border-radius:12px">JB Tv</span></div>
+  <div class="jb-watermark">POWERED BY JB PODCAST256 & ANNAMATIC INVESTMENTS </div></div>
+  <div class="video-info"><h4 style="margin:0;font-size:13px">MERRY X-MASS EVERYBODY</h4><span class="badge-live">● LIVE</span></div>
+  <div class="controls"><button onclick="ytPlay()">▶ Play</button><button onclick="ytPause()">⏸ Pause</button><button onclick="ytSeek(-10)">⏪ -10s</button><button onclick="ytSeek(10)">+10s ⏩</button><button onclick="ytFullscreen()">⛶ Full</button></div>
+  <div class="admin-live"><div class="admin-panel"><p style="font-size:11px;color:#ff0066;font-weight:800;margin:0 0 8px 0">🎛 LIVE CONTROL CENTRE</p><div style="display:flex;gap:6px"><button onclick="adminSet('my')" style="padding:10px;border-radius:8px;border:1px solid #333;background:#111;color:#fff;flex:1">📡 MY LIVE</button><button onclick="adminSet('filler')" style="padding:10px;border-radius:8px;border:1px solid #333;background:#111;color:#fff;flex:1">🎵 FILLER</button></div><button onclick="logoutAdmin('live')" style="margin-top:8px;width:100%;padding:10px;border-radius:8px;background:#ff3b30;color:#fff;border:none;font-weight:700">🔒 LOGOUT LIVE ADMIN</button></div></div>
+</div>
+
+<div class="radio-card">
+  <h3 style="margin:0" id="secretTapRadio">● JB RADIO : 1ST YOUTH STATION <span style="font-size:10px;color:#888"></span></h3>
+  <button class="btn" style="border:2px solid #00e676;background:#0a1a14;color:#fff;margin-top:12px" onclick="startListening()" id="listenBtn">▶ LISTEN JB RADIO LIVE NOW</button>
+  <p style="text-align:center;font-size:11px;color:#888;margin:6px 0" id="rStat">Radio is free • Tap to listen, no payments</p>
+  <p style="text-align:center;font-size:10px;color:#888;margin:0" id="tokenStat">Checking radio...</p>
+  <div class="admin-radio"><div class="admin-panel radio">
+    <p style="font-size:11px;color:#00e676;font-weight:800;margin:0 0 8px 0">🎙 RADIO CONTROL CENTRE - ADMIN ONLY</p>
+    <p id="adminTokenInfo" style="font-size:11px;color:#fff">Checking token...</p>
+    <!-- TOKEN BOX REMOVED - 10 Year Token Already Active -->
+    <button onclick="startBroadcast()" id="sBtn" style="width:100%;padding:12px;border-radius:10px;background:linear-gradient(90deg,#00c853,#00e676);color:#fff;border:none;font-weight:700;margin-top:8px">🟢 START RADIO STUDIO - JBLIVE</button>
+    <button onclick="stopBroadcast()" id="eBtn" style="display:none;width:100%;padding:12px;border-radius:10px;background:#ff3b30;color:#fff;border:none">🔴 STOP RADIO</button>
+    <p id="hostStat" style="font-size:10px;color:#00e676;text-align:center;margin-top:6px"></p>
+    <button onclick="logoutAdmin('radio')" style="margin-top:8px;width:100%;padding:10px;border-radius:8px;background:#ff3b30;color:#fff;border:none;font-weight:700">🔒 LOGOUT RADIO ADMIN</button>
+  </div></div>
+</div>
+
+<div class="fun-card"><h3 style="margin:0">🔥 Shoutout Wall</h3><p style="font-size:12px;color:#aaa">Drop your name, JB will shout you out live!</p><input id="shoutName" placeholder="Your name / TikTok @"><button class="btn" style="background:linear-gradient(90deg,#ff0066,#ff9900);color:#fff" onclick="sendShout()">SEND SHOUTOUT</button><p id="shoutList" style="font-size:12px"></p></div>
+
+  
+  <div class="fun-card"><h3 style="margin:0">🎵 Request a Song for JB RADIO</h3><input id="songReq" placeholder="Artist - Song Title"><button class="btn" style="background:#00c853;color:#fff" onclick="sendSong()">REQUEST SONG</button><p id="songList" style="font-size:12px"></p></div>
+
+<section><p>Latest Content With Brand Ambassador</p><video controls><source src="JB AD2.mp4" type="video/mp4"></video></section>
+<section><b>🎧 Track of da week</b><p>Relax and vibe to smooth tracks.</p><h3>Artist: Azo Jerox</h3><audio controls><source src="AZO JEROX-MY GAL.mp3" type="audio/mpeg"></audio></section>
+<section><h4>Updates</h4><img src="Huncho.jpg" class="meme"><p>Huncho also known as Katumba narrates life behind camera.</p><img src="Averus.jpg" class="meme"><p>Averus Ophisho sits down with JB and talks about relationships, social culture & peer pressure.</p><img src="BA2.jpg" class="meme"><p>Brand Ambassador & CEO appear in a random social media challenge.</p></section>
+<div class="event-banner"><h1>NEXT BIG THING</h1></div>
+<div class="featured-videos"><div class="v-card"><img src="Jose.jpg"><p>JOSEBWOY</p><span>Host</span></div><div class="v-card"><img src="Julie.jpg"><p>GAL~LAIANA</p><span>Co-Host</span></div><div class="v-card"><img src="Mine.jpg"><p>A.MARY</p><span>Co-Writer</span></div></div>
+<div class="event-banner"><p>Coming Events</p><h2>JB Teenz Summit 2027</h2><p>Unlock Your Potential. Embrace Leadership. Build Healthy Relationships.</p><p>Updating Soon</p></div>
+<div class="event-banner"><h2>Representatives Meeting 2027</h2><p>Unlocking enjoyment. Happiness and cheers.</p><p>Updating Soon</p></div>
+
+<script>
+const LIVE_HASH = 2088290703;
+const RADIO_HASH = 2088511939;
+const JB_WHATSAPP = "256761169646";
+const MY_CHANNEL = "UCko2JV1XdHAV50BkPmu3bmg";
+const AGORA_APP_ID = "c3ef1f48e3d4481f823652d818481c12";
+const RADIO_CHANNEL = "JBLIVE";
+const GALAXY_FM_URL = "https://stream.zeno.fm/2t6prb0kba8uv";
+const FILLER_LIST = ["2x6CwsqUssI","s952nOxjMR0","jfKfPfyJRdk","AUDIO_GALAXY","lTRiuFIWV54"];
+const TOKEN_DB_URL = "https://api.npoint.io/5fb71fa79da93e578477";
+
+function jbHash(str){ let h=5381; for(let i=0;i<str.length;i++){ h=((h*33)+str.charCodeAt(i))>>>0; } return h; }
+function checkCode(input, storedHash){ return jbHash(input) === storedHash; }
+document.addEventListener('contextmenu', e=> e.preventDefault());
+document.addEventListener('keydown', e=>{
+  if(e.ctrlKey && (e.key==='u' || e.key==='U' || e.key==='s' || e.key==='S')) e.preventDefault();
+  if(e.key==='F12') e.preventDefault();
+  if(e.ctrlKey && e.shiftKey && (e.key==='I' || e.key==='i' || e.key==='J' || e.key==='j')) e.preventDefault();
+});
+
+async function getSharedToken(){
+  try{
+    let res = await fetch(TOKEN_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    if(!data || !data.token) return null;
+    if(Date.now() > data.expiry) return null;
+    return data.token;
+  }catch(e){ return null; }
+}
+async function updateTokenStatus(){
+  let el = document.getElementById('tokenStat');
+  let adminEl = document.getElementById('adminTokenInfo');
+  let token = await getSharedToken();
+  if(!token){
+    if(el) el.innerText = '● Radio offline';
+    if(adminEl) adminEl.innerText = '⚠️ Token missing.';
+  } else {
+    if(el) el.innerText = '● Radio is ready - 10 Year Token Active';
+    if(adminEl) adminEl.innerText = '✅ Token active for ALL phones - Permanent (10 Years)';
+  }
+}
+updateTokenStatus();
+
+let fillerPos = parseInt(localStorage.getItem('jb_filler_pos')||'0');
+let isLiveAdmin = localStorage.getItem('jb_is_live_admin')==='yes';
+let isRadioAdmin = localStorage.getItem('jb_is_radio_admin')==='yes';
+let tapLive=0, ltLive=0, tapRadio=0, ltRadio=0, ytPlayer;
+let adminChoice = localStorage.getItem('jb_admin_feed')||'filler';
+let agoraClient=null, localTrack=null;
+
+function showAdmins(){
+  if(isLiveAdmin){ let s=document.createElement('style'); s.innerHTML='.admin-live{display:block!important}'; document.head.appendChild(s); }
+  if(isRadioAdmin){ let s=document.createElement('style'); s.innerHTML='.admin-radio{display:block!important}'; document.head.appendChild(s); }
+}
+showAdmins();
+function logoutAdmin(type){
+  if(type==='live'){ localStorage.removeItem('jb_is_live_admin'); }
+  if(type==='radio'){ localStorage.removeItem('jb_is_radio_admin'); }
+  location.reload();
+}
+document.getElementById('secretTapLive').addEventListener('click',()=>{
+  let n=Date.now(); if(n-ltLive>3000) tapLive=0; tapLive++; ltLive=n;
+  if(tapLive>=5){ tapLive=0; let p=prompt('LIVE Admin Code:'); if(p && checkCode(p, LIVE_HASH)){ localStorage.setItem('jb_is_live_admin','yes'); location.reload(); } else alert('Wrong LIVE code'); }
+});
+document.getElementById('secretTapRadio').addEventListener('click',()=>{
+  let n=Date.now(); if(n-ltRadio>3000) tapRadio=0; tapRadio++; ltRadio=n;
+  if(tapRadio>=5){ tapRadio=0; let p=prompt('RADIO Admin Code:'); if(p && checkCode(p, RADIO_HASH)){ localStorage.setItem('jb_is_radio_admin','yes'); location.reload(); } else alert('Wrong RADIO code'); }
+});
+
+function initYT(){
+  let item=FILLER_LIST[fillerPos%FILLER_LIST.length];
+  let isAudio=(item==="AUDIO_GALAXY");
+  let isLive=(adminChoice==='my');
+  let ytDiv=document.getElementById('ytLive');
+  let audioEl=document.getElementById('fillerAudio');
+  if(ytPlayer){ try{ytPlayer.destroy();}catch(e){} }
+  clearTimeout(window.rotateTimer);
+  if(isLive){
+    ytDiv.style.display='block'; audioEl.style.display='none'; audioEl.pause();
+    ytPlayer=new YT.Player('ytLive',{height:'100%',width:'100%',playerVars:{autoplay:1,controls:1,modestbranding:1,rel:0,fs:1,playsinline:1},events:{onReady:e=>{e.target.loadVideoByUrl({mediaContentUrl:'https://www.youtube.com/embed/live_stream?channel='+MY_CHANNEL});}}});
+  } else if(isAudio){
+    ytDiv.style.display='none'; audioEl.style.display='block'; audioEl.src=GALAXY_FM_URL; audioEl.play().catch(()=>{});
+  } else {
+    ytDiv.style.display='block'; audioEl.style.display='none'; audioEl.pause();
+    ytPlayer=new YT.Player('ytLive',{height:'100%',width:'100%',videoId:item,playerVars:{autoplay:1,controls:1,modestbranding:1,rel:0,loop:1,playlist:item,fs:1},events:{onReady:e=>{e.target.playVideo();}}});
+    window.rotateTimer=setTimeout(()=>{if(adminChoice==='filler'){fillerPos=(fillerPos+1)%FILLER_LIST.length; localStorage.setItem('jb_filler_pos',fillerPos); initYT();}},40*60*1000);
+  }
+}
+function ytPlay(){ if(ytPlayer) ytPlayer.playVideo(); }
+function ytPause(){ if(ytPlayer) ytPlayer.pauseVideo(); }
+function ytSeek(sec){ if(ytPlayer){ let t=ytPlayer.getCurrentTime(); ytPlayer.seekTo(t+sec,true); } }
+function ytFullscreen(){ let el=document.querySelector('.video-player'); if(el.requestFullscreen) el.requestFullscreen(); }
+function adminSet(t){ if(t==='my'){adminChoice='my';} else {if(adminChoice==='filler'){fillerPos=(fillerPos+1)%FILLER_LIST.length;} adminChoice='filler';} localStorage.setItem('jb_admin_feed',adminChoice); localStorage.setItem('jb_filler_pos',fillerPos); initYT(); }
+function onYouTubeIframeAPIReady(){ initYT(); }
+function sendShout(){ let n=document.getElementById('shoutName').value.trim(); if(!n) return alert('Enter your name'); let msg="🔥 JB PLUS SHOUTOUT\n\nHi JB! Shout me out live!\nMy name: "+n; window.open("https://wa.me/"+JB_WHATSAPP+"?text="+encodeURIComponent(msg),"_blank"); document.getElementById('shoutList').innerHTML+='🔥 '+n+' - Sent to JB!<br>'; document.getElementById('shoutName').value=''; }
+function votePoll(name){ document.getElementById('pollResult').innerText='✅ You voted for '+name+'! Sending to JB...'; let msg="📊 JB PLUS POLL\n\nI voted for next guest: "+name; setTimeout(()=>{ window.open("https://wa.me/"+JB_WHATSAPP+"?text="+encodeURIComponent(msg),"_blank"); },800); }
+function sendSong(){ let s=document.getElementById('songReq').value.trim(); if(!s) return alert('Enter song'); let msg="🎵 JB RADIO SONG REQUEST\n\nPlease play for me: "+s; window.open("https://wa.me/"+JB_WHATSAPP+"?text="+encodeURIComponent(msg),"_blank"); document.getElementById('songList').innerHTML+='🎵 Requested: '+s+' - Sent to JB!<br>'; document.getElementById('songReq').value=''; }
+
+async function startBroadcast(){
+  let token = await getSharedToken();
+  if(!token){ alert('Token missing.'); return; }
+  document.getElementById('hostStat').innerText='Joining JBLIVE...'; document.getElementById('rStat').innerText='● Starting JBLIVE...';
+  if(agoraClient){ try{await agoraClient.leave();}catch(e){} }
+  agoraClient=AgoraRTC.createClient({mode:"live",codec:"vp8"}); agoraClient.setClientRole("host");
+  try{ await agoraClient.join(AGORA_APP_ID,RADIO_CHANNEL,token,0); localTrack=await AgoraRTC.createMicrophoneAudioTrack(); await agoraClient.publish([localTrack]); document.getElementById('rStat').innerText='● LIVE ON JBLIVE 🎙️'; document.getElementById('hostStat').innerText='✅ LIVE on JBLIVE - Talk now'; document.getElementById('sBtn').style.display='none'; document.getElementById('eBtn').style.display='block'; }catch(e){ document.getElementById('hostStat').innerText='Error: '+e.message; }
+}
+async function stopBroadcast(){ if(localTrack){localTrack.stop(); localTrack.close();} if(agoraClient){await agoraClient.leave();} document.getElementById('sBtn').style.display='block'; document.getElementById('eBtn').style.display='none'; document.getElementById('hostStat').innerText='Stopped'; }
+async function startListening(){
+  document.getElementById('rStat').innerText='● Joining JBLIVE...'; document.getElementById('listenBtn').innerText='⏳ CONNECTING...';
+  let token = await getSharedToken();
+  if(!token){ document.getElementById('rStat').innerText='● Host is offline - Try again in a bit'; document.getElementById('listenBtn').innerText='▶ TRY AGAIN'; return; }
+  if(agoraClient){ try{await agoraClient.leave();}catch(e){} }
+  agoraClient=AgoraRTC.createClient({mode:"live",codec:"vp8"}); agoraClient.setClientRole("audience");
+  agoraClient.on("user-published", async (user,mediaType)=>{ await agoraClient.subscribe(user,mediaType); if(mediaType==="audio"){ user.audioTrack.play(); document.getElementById('rStat').innerText='● LISTENING JBLIVE 🎧'; document.getElementById('listenBtn').innerText='🔊 LIVE ON JBLIVE'; }});
+  try{ let myUid = Math.floor(Math.random()*100000)+1000; await agoraClient.join(AGORA_APP_ID,RADIO_CHANNEL,token,myUid); document.getElementById('rStat').innerText='● Connected to JBLIVE - Waiting for host...'; setTimeout(()=>{ if(document.getElementById('rStat').innerText.includes('Waiting')){ document.getElementById('rStat').innerText='● Host offline - Try again later'; document.getElementById('listenBtn').innerText='▶ TRY AGAIN'; } },8000); }catch(e){ document.getElementById('rStat').innerText='● Host is offline - Try again in a bit'; document.getElementById('listenBtn').innerText='▶ TRY AGAIN'; }
+}
+</script>
+</body>
+</html>
