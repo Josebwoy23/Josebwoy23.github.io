@@ -10,7 +10,7 @@
 <style>
 *{font-family:'Poppins',sans-serif;box-sizing:border-box}
 body{margin:0;background:#0a0a14;color:#fff;padding:0 12px 90px 12px}
-.topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 2px}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 2px}
 .video-card{background:#11111f;border:1px solid #2a2a40;border-radius:20px;overflow:hidden;margin:8px 0 16px 0}
 .video-player{background:#000;aspect-ratio:16/9;position:relative;overflow:hidden}
 .video-player iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:none}
@@ -265,12 +265,22 @@ async function startListening(){
   try{ let myUid = Math.floor(Math.random()*100000)+1000; await agoraClient.join(AGORA_APP_ID,RADIO_CHANNEL,token,myUid); document.getElementById('rStat').innerText='● Connected to JBLIVE - Waiting for host...'; setTimeout(()=>{ if(document.getElementById('rStat').innerText.includes('Waiting')){ document.getElementById('rStat').innerText='● Host offline - Try again later'; document.getElementById('listenBtn').innerText='▶ TRY AGAIN'; } },8000); }catch(e){ document.getElementById('rStat').innerText='● Host is offline - Try again in a bit'; document.getElementById('listenBtn').innerText='▶ TRY AGAIN'; }
 }
 
-// ===== ADD ONLY - AUTO RECORD, DON'T CHANGE ANYTHING ABOVE =====
+  
+  
+  // ===== ADD ONLY - AUTO RECORD FIXED =====
 let jbRecorder = null;
 let jbChunks = [];
 let jbShowName = "";
 let _origStartBroadcast = startBroadcast;
 let _origStopBroadcast = stopBroadcast;
+
+// Create a permanent download box under the radio card
+let jbDownloadBox = document.createElement('div');
+jbDownloadBox.id = 'jbDownloadBox';
+jbDownloadBox.style.cssText = "background:#1a1a2e;border:2px solid #ffe600;border-radius:12px;padding:12px;margin:12px 0;display:none";
+jbDownloadBox.innerHTML = '<b style="color:#ffe600;font-size:13px">⏪ YOUR RECORDED SHOWS</b><div id="jbDownloadList"></div>';
+document.querySelector('.radio-card').after(jbDownloadBox);
+
 startBroadcast = async function(){
   await _origStartBroadcast();
   setTimeout(()=>{
@@ -285,24 +295,597 @@ startBroadcast = async function(){
       jbRecorder.onstop = () => {
         let blob = new Blob(jbChunks, {type:'audio/webm'});
         let url = URL.createObjectURL(blob);
+        
+        // Show box and keep link forever until page refresh
+        jbDownloadBox.style.display = 'block';
         let a = document.createElement('a');
         a.href = url;
         a.download = jbShowName.replace(/[^a-z0-9]/gi,'_') + ".webm";
-        a.innerText = "⬇ DOWNLOAD THIS SHOW: " + jbShowName;
-        a.style.cssText = "display:block;color:#ffe600;font-size:12px;margin:8px 0;font-weight:700";
-        document.getElementById('hostStat').appendChild(a);
-        alert("✅ Show recorded! Tap the DOWNLOAD link to keep it forever for Listen Again.");
+        a.innerText = "⬇ DOWNLOAD: " + jbShowName;
+        a.style.cssText = "display:block;background:#ffe600;color:#000;padding:12px;border-radius:10px;font-size:12px;margin:8px 0;font-weight:900;text-align:center;text-decoration:none";
+        document.getElementById('jbDownloadList').prepend(a);
+        
+        // Also add audio player so you can listen first
+        let audio = document.createElement('audio');
+        audio.controls = true;
+        audio.src = url;
+        audio.style.cssText = "width:100%;margin-bottom:10px";
+        document.getElementById('jbDownloadList').prepend(audio);
+        
+        jbDownloadBox.scrollIntoView({behavior:'smooth'});
+        alert("✅ Show recorded! Scroll to the yellow box and tap DOWNLOAD.");
       };
       jbRecorder.start();
-      console.log("Recording started");
     }catch(e){ console.log("Record fail:", e); }
   }, 1000);
 };
+
 stopBroadcast = async function(){
   try{ if(jbRecorder && jbRecorder.state !== "inactive"){ jbRecorder.stop(); } }catch(e){}
   await _origStopBroadcast();
 };
-// ===== END ADD ONLY =====
+// ===== END FIXED =====
+  
+  
+  
+  
+  
+  
+  
+
+  
+  
+  
+  
+  
+  
+  // ===== ADD ONLY - SUGGESTION BOX TO ADMIN PANEL =====
+const SUGGESTION_DB_URL = "https://api.npoint.io/0e11e7e25e02dffdaf36";
+
+// 1. Create Suggestion Box for users (under radio card)
+let sugBox = document.createElement('div');
+sugBox.className = 'fun-card';
+sugBox.style.border = '2px solid #ff0066';
+sugBox.innerHTML = `
+  <h3 style="margin:0">💡 Suggestion Box</h3>
+  <p style="font-size:12px;color:#aaa">Write to Admin directly.</p>
+  <input id="sugName" placeholder="Your name">
+  <input id="sugText" placeholder="Write your suggestion...">
+  <button class="btn" style="background:linear-gradient(90deg,#ff0066,#8b5cf6);color:#fff" onclick="sendSuggestion()">SEND TO ADMIN</button>
+  <p id="sugStat" style="font-size:11px;color:#00e676;text-align:center"></p>
+`;
+document.querySelector('.radio-card').after(sugBox);
+
+// 2. Create Inbox inside your Radio Admin Panel
+let adminPanel = document.querySelector('.admin-radio .admin-panel');
+if(adminPanel){
+  let inbox = document.createElement('div');
+  inbox.style.cssText = "background:#1a1a2e;border:1px solid #ff0066;border-radius:10px;padding:10px;margin-top:12px";
+  inbox.innerHTML = `
+    <p style="font-size:11px;color:#ff0066;font-weight:800;margin:0 0 8px 0">📩 SUGGESTIONS INBOX - LIVE</p>
+    <div id="sugInbox" style="font-size:12px;max-height:300px;overflow-y:auto">Loading suggestions...</div>
+    <button onclick="loadSuggestions()" style="width:100%;padding:10px;border-radius:8px;background:#333;color:#fff;border:none;font-weight:700;margin-top:8px">🔄 REFRESH INBOX</button>
+    <button onclick="clearSuggestions()" style="width:100%;padding:10px;border-radius:8px;background:#ff3b30;color:#fff;border:none;font-weight:700;margin-top:6px">🗑 CLEAR ALL</button>
+  `;
+  adminPanel.appendChild(inbox);
+}
+
+// 3. User sends suggestion
+async function sendSuggestion(){
+  let name = document.getElementById('sugName').value.trim() || "Anonymous";
+  let text = document.getElementById('sugText').value.trim();
+  if(!text) return alert('Write your suggestion first');
+  document.getElementById('sugStat').innerText = 'Sending to Admin...';
+  try{
+    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    if(!data.suggestions) data.suggestions = [];
+    data.suggestions.unshift({name:name, text:text, time:new Date().toLocaleString()});
+    if(data.suggestions.length > 100) data.suggestions = data.suggestions.slice(0,100);
+    await fetch(SUGGESTION_DB_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+    document.getElementById('sugStat').innerText = '✅ Sent! JB Admin has received it.';
+    document.getElementById('sugText').value = '';
+    loadSuggestions();
+  }catch(e){
+    document.getElementById('sugStat').innerText = '❌ Failed. Try again.';
+  }
+}
+
+// 4. Admin loads suggestions
+async function loadSuggestions(){
+  let box = document.getElementById('sugInbox');
+  if(!box) return;
+  try{
+    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    let list = data.suggestions || [];
+    if(list.length === 0){ box.innerHTML = 'No suggestions yet.'; return; }
+    box.innerHTML = list.map(s => 
+      `<div style="background:#0a0a14;padding:8px;border-radius:8px;margin-bottom:8px">
+        <b style="color:#ffe600">${s.name}</b> <span style="color:#888;font-size:10px">${s.time}</span>
+        <p style="margin:4px 0 0 0">${s.text}</p>
+      </div>`
+    ).join('');
+  }catch(e){ box.innerHTML = 'Error loading.'; }
+}
+
+async function clearSuggestions(){
+  if(!confirm('Delete all suggestions?')) return;
+  await fetch(SUGGESTION_DB_URL, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({suggestions:[]})
+  });
+  loadSuggestions();
+}
+
+loadSuggestions();
+setInterval(loadSuggestions, 10000);
+// ===== END SUGGESTION BOX =====
+  
+  // ===== ADD ONLY - SONG REQUEST TO ADMIN PANEL =====
+// Uses same link: https://api.npoint.io/0e11e7e25e02dffdaf36
+
+// 1. Create Song Request Box for users
+let songBox = document.createElement('div');
+songBox.className = 'fun-card';
+songBox.style.border = '2px solid #00e676';
+songBox.innerHTML = `
+  <h3 style="margin:0">🎵 Request a Song - Direct to STUDio</h3>
+  <p style="font-size:12px;color:#aaa">Admin will see it live in studio.</p>
+  <input id="songName2" placeholder="Your name">
+  <input id="songText2" placeholder="Artist - Song Title">
+  <button class="btn" style="background:#00c853;color:#fff" onclick="sendSongRequest()">SEND SONG REQUEST</button>
+  <p id="songStat2" style="font-size:11px;color:#00e676;text-align:center"></p>
+`;
+document.querySelector('.radio-card').after(songBox);
+
+// 2. Create Song Inbox inside Radio Admin Panel
+let adminPanel2 = document.querySelector('.admin-radio .admin-panel');
+if(adminPanel2){
+  let songInbox = document.createElement('div');
+  songInbox.style.cssText = "background:#1a1a2e;border:1px solid #00e676;border-radius:10px;padding:10px;margin-top:12px";
+  songInbox.innerHTML = `
+    <p style="font-size:11px;color:#00e676;font-weight:800;margin:0 0 8px 0">🎵 SONG REQUESTS INBOX - LIVE</p>
+    <div id="songInbox" style="font-size:12px;max-height:300px;overflow-y:auto">Loading songs...</div>
+    <button onclick="loadSongRequests()" style="width:100%;padding:10px;border-radius:8px;background:#333;color:#fff;border:none;font-weight:700;margin-top:8px">🔄 REFRESH SONGS</button>
+    <button onclick="clearSongRequests()" style="width:100%;padding:10px;border-radius:8px;background:#ff3b30;color:#fff;border:none;font-weight:700;margin-top:6px">🗑 CLEAR SONGS</button>
+  `;
+  adminPanel2.appendChild(songInbox);
+}
+
+// 3. User sends song
+async function sendSongRequest(){
+  let name = document.getElementById('songName2').value.trim() || "Anonymous";
+  let text = document.getElementById('songText2').value.trim();
+  if(!text) return alert('Write Artist - Song Title');
+  document.getElementById('songStat2').innerText = 'Sending to JB...';
+  try{
+    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    if(!data.suggestions) data.suggestions = [];
+    if(!data.songs) data.songs = [];
+    data.songs.unshift({name:name, text:text, time:new Date().toLocaleString()});
+    if(data.songs.length > 100) data.songs = data.songs.slice(0,100);
+    await fetch(SUGGESTION_DB_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+    document.getElementById('songStat2').innerText = '✅ Sent! JB has your song request.';
+    document.getElementById('songText2').value = '';
+    loadSongRequests();
+  }catch(e){
+    document.getElementById('songStat2').innerText = '❌ Failed. Try again.';
+  }
+}
+
+// 4. Admin loads songs
+async function loadSongRequests(){
+  let box = document.getElementById('songInbox');
+  if(!box) return;
+  try{
+    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    let list = data.songs || [];
+    if(list.length === 0){ box.innerHTML = 'No song requests yet.'; return; }
+    box.innerHTML = list.map(s => 
+      `<div style="background:#0a0a14;padding:8px;border-radius:8px;margin-bottom:8px">
+        <b style="color:#00e676">🎵 ${s.text}</b>
+        <p style="margin:4px 0 0 0;color:#aaa;font-size:11px">Requested by ${s.name} • ${s.time}</p>
+      </div>`
+    ).join('');
+  }catch(e){ box.innerHTML = 'Error loading.'; }
+}
+
+async function clearSongRequests(){
+  if(!confirm('Delete all song requests?')) return;
+  let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+  let data = await res.json();
+  data.songs = [];
+  if(!data.suggestions) data.suggestions = [];
+  await fetch(SUGGESTION_DB_URL, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(data)
+  });
+  loadSongRequests();
+}
+
+loadSongRequests();
+setInterval(loadSongRequests, 10000);
+// ===== END SONG REQUEST =====
+  
+  
+  // ===== ADD ONLY - DJ PLAYER - PICK SONG FROM STORAGE =====
+let djAudio = new Audio();
+djAudio.crossOrigin = "anonymous";
+let djPlaylist = [];
+let djIndex = 0;
+let djTrack = null;
+let djAudioCtx = null;
+let djDest = null;
+let djSource = null;
+
+// 1. Create DJ Player inside Radio Admin Panel
+let adminPanel3 = document.querySelector('.admin-radio .admin-panel');
+if(adminPanel3){
+  let djBox = document.createElement('div');
+  djBox.style.cssText = "background:#1a1a2e;border:2px solid #ffe600;border-radius:10px;padding:10px;margin-top:12px";
+  djBox.innerHTML = `
+    <p style="font-size:11px;color:#ffe600;font-weight:800;margin:0 0 8px 0">🎧 DJ PLAYER - PLAY SONG FROM STORAGE</p>
+    <p style="font-size:10px;color:#aaa;margin:0 0 8px 0">1. START RADIO first 2. Pick song 3. Press PLAY TO RADIO</p>
+    <input type="file" id="djFile" accept="audio/*" multiple style="font-size:11px">
+    <p id="djNow" style="font-size:12px;color:#fff;margin:8px 0">No song selected</p>
+    <div id="djList" style="font-size:11px;max-height:120px;overflow-y:auto;margin-bottom:8px"></div>
+    <div style="display:flex;gap:6px">
+      <button onclick="djPlay()" style="flex:1;padding:12px;border-radius:8px;background:#00c853;color:#fff;border:none;font-weight:900">▶ PLAY TO RADIO</button>
+      <button onclick="djPause()" style="flex:1;padding:12px;border-radius:8px;background:#ff9900;color:#fff;border:none;font-weight:900">⏸ PAUSE</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:6px">
+      <button onclick="djPrev()" style="flex:1;padding:10px;border-radius:8px;background:#333;color:#fff;border:none;font-weight:700">⏮ PREV</button>
+      <button onclick="djNext()" style="flex:1;padding:10px;border-radius:8px;background:#333;color:#fff;border:none;font-weight:700">NEXT ⏭</button>
+      <button onclick="djStop()" style="flex:1;padding:10px;border-radius:8px;background:#ff3b30;color:#fff;border:none;font-weight:700">⏹ STOP</button>
+    </div>
+    <p style="font-size:11px;color:#aaa;margin:10px 0 4px 0">Song Volume</p>
+    <input type="range" id="djVol" min="0" max="100" value="80" style="width:100%" oninput="djAudio.volume=this.value/100">
+    <p id="djStat" style="font-size:11px;color:#00e676;text-align:center;margin-top:6px"></p>
+  `;
+  adminPanel3.appendChild(djBox);
+
+  document.getElementById('djFile').addEventListener('change', function(e){
+    djPlaylist = Array.from(e.target.files);
+    djIndex = 0;
+    renderDjList();
+    if(djPlaylist.length > 0) loadDjSong(0);
+  });
+}
+
+function renderDjList(){
+  let list = document.getElementById('djList');
+  if(!list) return;
+  list.innerHTML = djPlaylist.map((f,i) =>
+    `<div onclick="loadDjSong(${i});djPlay()" style="padding:8px;border-radius:8px;margin-bottom:4px;cursor:pointer;background:${i===djIndex?'#ffe600':'#0a0a14'};color:${i===djIndex?'#000':'#fff'}">
+      ${i===djIndex?'▶':'🎵'} ${f.name}
+    </div>`
+  ).join('');
+}
+
+function loadDjSong(i){
+  if(!djPlaylist[i]) return;
+  djIndex = i;
+  djAudio.src = URL.createObjectURL(djPlaylist[i]);
+  djAudio.volume = document.getElementById('djVol').value / 100;
+  document.getElementById('djNow').innerText = "🎵 " + djPlaylist[i].name;
+  renderDjList();
+}
+
+async function djPlay(){
+  if(!djAudio.src){ alert('Pick a song from storage first'); return; }
+  try{
+    await djAudio.play();
+    document.getElementById('djStat').innerText = '▶ Playing...';
+    // Send song to radio listeners if you are LIVE
+    if(agoraClient && localTrack){
+      if(!djTrack){
+        // Capture audio from player and publish to Agora
+        if(!djAudioCtx){
+          djAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          djSource = djAudioCtx.createMediaElementSource(djAudio);
+          djDest = djAudioCtx.createMediaStreamDestination();
+          djSource.connect(djDest);
+          djSource.connect(djAudioCtx.destination); // you hear it too
+        }
+        await djAudioCtx.resume();
+        let streamTrack = djDest.stream.getAudioTracks()[0];
+        djTrack = AgoraRTC.createCustomAudioTrack({ mediaStreamTrack: streamTrack });
+        await agoraClient.publish([djTrack]);
+      }
+      document.getElementById('djStat').innerText = '✅ LIVE ON RADIO - Listeners can hear song + your voice';
+    } else {
+      document.getElementById('djStat').innerText = '⚠️ Playing on your phone only. START RADIO first to send to listeners.';
+    }
+  }catch(e){
+    document.getElementById('djStat').innerText = 'Error: ' + e.message;
+  }
+}
+
+function djPause(){ djAudio.pause(); document.getElementById('djStat').innerText = '⏸ Paused'; }
+function djStop(){ djAudio.pause(); djAudio.currentTime = 0; document.getElementById('djStat').innerText = '⏹ Stopped'; }
+function djNext(){ if(djIndex < djPlaylist.length-1){ loadDjSong(djIndex+1); djPlay(); } }
+function djPrev(){ if(djIndex > 0){ loadDjSong(djIndex-1); djPlay(); } }
+djAudio.onended = function(){ djNext(); };
+// ===== END DJ PLAYER =====
+  
+  
+  
+  // ===== ADD ONLY - LIVE LISTENER COUNTER =====
+let myListenerId = 'L' + Math.random().toString(36).substr(2,9);
+let listenerTimer = null;
+let isListeningNow = false;
+
+// 1. Create Counter Box in Admin Panel + also small counter for users
+let adminPanel4 = document.querySelector('.admin-radio .admin-panel');
+if(adminPanel4){
+  let countBox = document.createElement('div');
+  countBox.style.cssText = "background:#0a1a14;border:2px solid #00e676;border-radius:10px;padding:12px;margin-top:12px;text-align:center";
+  countBox.innerHTML = `
+    <p style="font-size:11px;color:#00e676;font-weight:800;margin:0">👥 LIVE LISTENERS NOW</p>
+    <p id="listenerCount" style="font-size:36px;font-weight:900;margin:6px 0;color:#fff">0</p>
+    <p id="listenerList" style="font-size:10px;color:#aaa;margin:0">Waiting for listeners...</p>
+    <button onclick="loadListenerCount()" style="width:100%;padding:10px;border-radius:8px;background:#333;color:#fff;border:none;font-weight:700;margin-top:8px">🔄 REFRESH COUNT</button>
+  `;
+  adminPanel4.prepend(countBox);
+}
+
+// 2. Heartbeat - listener phone says "I'm still here"
+async function sendHeartbeat(){
+  try{
+    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    if(!data.suggestions) data.suggestions = [];
+    if(!data.songs) data.songs = [];
+    if(!data.listeners) data.listeners = {};
+    // Add me with current time
+    data.listeners[myListenerId] = Date.now();
+    // Remove old listeners who left >25 seconds ago
+    let now = Date.now();
+    for(let id in data.listeners){
+      if(now - data.listeners[id] > 25000) delete data.listeners[id];
+    }
+    await fetch(SUGGESTION_DB_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+  }catch(e){}
+}
+
+async function removeHeartbeat(){
+  try{
+    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    if(data.listeners) delete data.listeners[myListenerId];
+    await fetch(SUGGESTION_DB_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+  }catch(e){}
+}
+
+// 3. Hook into your LISTEN button without changing your code
+let _origStartListening = startListening;
+startListening = async function(){
+  await _origStartListening();
+  isListeningNow = true;
+  sendHeartbeat();
+  if(listenerTimer) clearInterval(listenerTimer);
+  listenerTimer = setInterval(sendHeartbeat, 10000); // every 10 sec
+};
+
+// When user closes app / leaves page, remove them
+window.addEventListener('beforeunload', function(){
+  if(isListeningNow) removeHeartbeat();
+});
+
+// 4. Admin loads count
+async function loadListenerCount(){
+  let el = document.getElementById('listenerCount');
+  let listEl = document.getElementById('listenerList');
+  if(!el) return;
+  try{
+    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    let listeners = data.listeners || {};
+    let now = Date.now();
+    let active = Object.keys(listeners).filter(id => now - listeners[id] <= 25000);
+    el.innerText = active.length;
+    listEl.innerText = active.length === 0 ? 'No one listening yet. Share the app!' : active.length + ' phone(s) listening to JBLIVE right now';
+    // Also update the main radio status for admin
+    if(isRadioAdmin){
+      document.getElementById('tokenStat').innerText = '● Radio ready • 👥 ' + active.length + ' listening now';
+    }
+  }catch(e){
+    el.innerText = '?';
+  }
+}
+
+loadListenerCount();
+setInterval(loadListenerCount, 10000); // Admin auto-refresh every 10 sec
+// ===== END LISTENER COUNTER =====
+  
+  
+  
+  // ===== FIXED - GALAXY TV + ADMIN CONTROLS EVERYONE =====
+window.currentSharedFeed = localStorage.getItem('jb_admin_feed') || 'filler';
+window.isApplyingFeed = false;
+
+// 1. Define Galaxy FIRST
+window.playGalaxyTV = function(){
+  try{
+    if(window.ytPlayer || typeof ytPlayer !== 'undefined'){
+      try{ ytPlayer.destroy(); }catch(e){}
+    }
+    clearTimeout(window.rotateTimer);
+    let playerBox = document.querySelector('.video-player');
+    if(!document.getElementById('ytLive')){
+      let d=document.createElement('div'); d.id='ytLive'; playerBox.prepend(d);
+    }
+    document.getElementById('ytLive').style.display='block';
+    document.getElementById('fillerAudio').style.display='none';
+    document.getElementById('fillerAudio').pause();
+    document.getElementById('feedLabel').innerText='GALAXY TV';
+    document.getElementById('feedLabel').style.background='rgba(139,92,246,.95)';
+
+    ytPlayer = new YT.Player('ytLive',{
+      height:'100%',width:'100%',
+      playerVars:{autoplay:1,controls:1,modestbranding:1,rel:0,fs:1,playsinline:1,listType:'search',list:'Galaxy TV Uganda Rewind Zzina'},
+      events:{onReady:e=>e.target.playVideo()}
+    });
+
+    // If Admin tapped it himself, send to everyone
+    if(localStorage.getItem('jb_is_live_admin')==='yes' && !window.isApplyingFeed){
+      setSharedFeed('galaxy');
+      alert('📺 GALAXY TV sent to ALL JB PLUS users. They switch in 10 seconds.');
+    }
+  }catch(e){ alert('Galaxy error: '+e.message); }
+};
+
+// 2. Save feed to shared link
+window.setSharedFeed = async function(feed){
+  try{
+    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    if(!data.suggestions) data.suggestions = [];
+    if(!data.songs) data.songs = [];
+    if(!data.listeners) data.listeners = {};
+    data.feed = feed;
+    data.feedTime = Date.now();
+    await fetch(SUGGESTION_DB_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+    window.currentSharedFeed = feed;
+  }catch(e){ console.log('Feed save fail', e); }
+};
+
+// 3. Apply feed on this phone (for normal users)
+window.applyFeed = function(feed){
+  if(window.isApplyingFeed) return;
+  window.isApplyingFeed = true;
+  window.currentSharedFeed = feed;
+  if(feed === 'galaxy'){
+    playGalaxyTV();
+  } else if(feed === 'my'){
+    adminChoice = 'my';
+    localStorage.setItem('jb_admin_feed','my');
+    document.getElementById('feedLabel').innerText='JB Tv LIVE';
+    // recreate yt div if Galaxy destroyed it
+    if(!document.getElementById('ytLive')){
+      let d=document.createElement('div'); d.id='ytLive';
+      document.querySelector('.video-player').prepend(d);
+    }
+    initYT();
+  } else {
+    adminChoice = 'filler';
+    localStorage.setItem('jb_admin_feed','filler');
+    document.getElementById('feedLabel').innerText='JB Tv';
+    if(!document.getElementById('ytLive')){
+      let d=document.createElement('div'); d.id='ytLive';
+      document.querySelector('.video-player').prepend(d);
+    }
+    initYT();
+  }
+  setTimeout(()=>{ window.isApplyingFeed = false; }, 3000);
+};
+
+// 4. Hook MY LIVE / FILLER buttons
+if(!window._adminSetHooked){
+  window._adminSetHooked = true;
+  let origAdminSet = adminSet;
+  window.adminSet = function(t){
+    origAdminSet(t);
+    if(localStorage.getItem('jb_is_live_admin')==='yes' && !window.isApplyingFeed){
+      setSharedFeed(t === 'my' ? 'my' : 'filler');
+      alert(t === 'my' ? '📡 MY LIVE sent to ALL users' : '🎵 FILLER sent to ALL users');
+    }
+  };
+  adminSet = window.adminSet;
+}
+
+// 5. Add Galaxy button INSIDE your existing LIVE panel + visible control box
+let livePanel = document.querySelector('.admin-live .admin-panel');
+if(livePanel && !document.getElementById('galaxyBtnFixed')){
+  let b = document.createElement('button');
+  b.id = 'galaxyBtnFixed';
+  b.innerText = '📺 GALAXY TV - SEND TO EVERYONE';
+  b.style.cssText = "width:100%;padding:12px;border-radius:8px;background:linear-gradient(90deg,#ff0066,#8b5cf6);color:#fff;border:none;font-weight:900;margin-top:8px";
+  b.onclick = function(){ playGalaxyTV(); };
+  livePanel.appendChild(b);
+}
+
+// Visible box under video so you can find it
+if(!document.getElementById('galaxyControlBox')){
+  let box = document.createElement('div');
+  box.id = 'galaxyControlBox';
+  box.style.cssText = "background:#1a1a2e;border:2px solid #8b5cf6;border-radius:16px;padding:12px;margin:12px 0";
+  box.innerHTML = `
+    <p style="font-size:12px;font-weight:900;color:#c4b5fd;margin:0 0 8px 0">🎛 JB TV CONTROL</p>
+    <div style="display:flex;gap:6px">
+      <button onclick="adminSet('my')" style="flex:1;padding:12px;border-radius:10px;background:#ff0066;color:#fff;border:none;font-weight:900">📡 MY LIVE</button>
+      <button onclick="playGalaxyTV()" style="flex:1;padding:12px;border-radius:10px;background:linear-gradient(90deg,#ff0066,#8b5cf6);color:#fff;border:none;font-weight:900">📺 GALAXY</button>
+      <button onclick="adminSet('filler')" style="flex:1;padding:12px;border-radius:10px;background:#333;color:#fff;border:none;font-weight:900">🎵 FILLER</button>
+    </div>
+    <p style="font-size:10px;color:#aaa;margin:8px 0 0 0;text-align:center">Admin only: tap JB PLUS APP 5 times to unlock. Your tap controls ALL phones.</p>
+  `;
+  document.querySelector('.video-card').after(box);
+}
+// Hide control box for normal users, show only for Live Admin
+document.getElementById('galaxyControlBox').style.display =
+  localStorage.getItem('jb_is_live_admin')==='yes' ? 'block' : 'none';
+
+// 6. Every phone checks every 10 seconds
+window.checkSharedFeed = async function(){
+  try{
+    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
+    let data = await res.json();
+    if(data.feed && data.feed !== window.currentSharedFeed){
+      applyFeed(data.feed);
+    }
+  }catch(e){}
+};
+checkSharedFeed();
+setInterval(checkSharedFeed, 10000);
+// ===== END FIXED =====
+  
+  
+  
+  
+  // ===== ADD ONLY - HIDE OLD SHOUTOUT & OLD SONG REQUEST =====
+// Hide old Shoutout Wall (WhatsApp one)
+let oldShout = document.getElementById('shoutName');
+if(oldShout){
+  let shoutCard = oldShout.closest('.fun-card');
+  if(shoutCard) shoutCard.style.display = 'none';
+}
+
+// Hide old Song Request (WhatsApp one, id = songReq)
+// This will NOT hide new one because new one is songText2
+let oldSong = document.getElementById('songReq');
+if(oldSong){
+  let songCard = oldSong.closest('.fun-card');
+  if(songCard) songCard.style.display = 'none';
+}
+// ===== END HIDE OLD =====
+
+  
+  
 </script>
 </body>
 </html>
