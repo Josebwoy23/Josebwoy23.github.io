@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -79,7 +80,6 @@ audio,video{width:100%;border-radius:10px;margin-top:10px}
 </div></div>
 <div class="fun-card"><h3 style="margin:0">🔥 Shoutout Wall</h3><p style="font-size:12px;color:#aaa">Drop your name, JB will shout you out live!</p><input id="shoutName" placeholder="Your name / TikTok @"><button class="btn" style="background:linear-gradient(90deg,#ff0066,#ff9900);color:#fff" onclick="sendShout()">SEND SHOUTOUT</button><p id="shoutList" style="font-size:12px"></p></div>
 <div class="fun-card"><h3 style="margin:0">🎵 Request a Song for JB RADIO</h3><input id="songReq" placeholder="Artist - Song Title"><button class="btn" style="background:#00c853;color:#fff" onclick="sendSong()">REQUEST SONG</button><p id="songList" style="font-size:12px"></p></div>
-<section><p>Latest Content With Brand Ambassador</p><video controls><source src="JB AD2.mp4" type="video/mp4"></video></section>
 <section><b>🎧 Track of da week</b><p>Relax and vibe to smooth tracks.</p><h3>Artist: Azo Jerox</h3><audio controls><source src="AZO JEROX-MY GAL.mp3" type="audio/mpeg"></audio></section>
 <section><h4>Updates</h4><img src="Huncho.jpg" class="meme"><p>Huncho also known as Katumba narrates life behind camera.</p><img src="Averus.jpg" class="meme"><p>Averus Ophisho sits down with JB and talks about relationships, social culture & peer pressure.</p><img src="BA2.jpg" class="meme"><p>Brand Ambassador & CEO appear in a random social media challenge.</p></section>
 <div class="event-banner"><h1>NEXT BIG THING</h1></div>
@@ -719,150 +719,10 @@ loadListenerCount();
 setInterval(loadListenerCount, 10000); // Admin auto-refresh every 10 sec
 // ===== END LISTENER COUNTER =====
   
-  
-  
-  // ===== FIXED - GALAXY TV + ADMIN CONTROLS EVERYONE =====
-window.currentSharedFeed = localStorage.getItem('jb_admin_feed') || 'filler';
-window.isApplyingFeed = false;
 
-// 1. Define Galaxy FIRST
-window.playGalaxyTV = function(){
-  try{
-    if(window.ytPlayer || typeof ytPlayer !== 'undefined'){
-      try{ ytPlayer.destroy(); }catch(e){}
-    }
-    clearTimeout(window.rotateTimer);
-    let playerBox = document.querySelector('.video-player');
-    if(!document.getElementById('ytLive')){
-      let d=document.createElement('div'); d.id='ytLive'; playerBox.prepend(d);
-    }
-    document.getElementById('ytLive').style.display='block';
-    document.getElementById('fillerAudio').style.display='none';
-    document.getElementById('fillerAudio').pause();
-    document.getElementById('feedLabel').innerText='GALAXY TV';
-    document.getElementById('feedLabel').style.background='rgba(139,92,246,.95)';
 
-    ytPlayer = new YT.Player('ytLive',{
-      height:'100%',width:'100%',
-      playerVars:{autoplay:1,controls:1,modestbranding:1,rel:0,fs:1,playsinline:1,listType:'search',list:'Galaxy TV Uganda Rewind Zzina'},
-      events:{onReady:e=>e.target.playVideo()}
-    });
+   
 
-    // If Admin tapped it himself, send to everyone
-    if(localStorage.getItem('jb_is_live_admin')==='yes' && !window.isApplyingFeed){
-      setSharedFeed('galaxy');
-      alert('📺 GALAXY TV sent to ALL JB PLUS users. They switch in 10 seconds.');
-    }
-  }catch(e){ alert('Galaxy error: '+e.message); }
-};
-
-// 2. Save feed to shared link
-window.setSharedFeed = async function(feed){
-  try{
-    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
-    let data = await res.json();
-    if(!data.suggestions) data.suggestions = [];
-    if(!data.songs) data.songs = [];
-    if(!data.listeners) data.listeners = {};
-    data.feed = feed;
-    data.feedTime = Date.now();
-    await fetch(SUGGESTION_DB_URL, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify(data)
-    });
-    window.currentSharedFeed = feed;
-  }catch(e){ console.log('Feed save fail', e); }
-};
-
-// 3. Apply feed on this phone (for normal users)
-window.applyFeed = function(feed){
-  if(window.isApplyingFeed) return;
-  window.isApplyingFeed = true;
-  window.currentSharedFeed = feed;
-  if(feed === 'galaxy'){
-    playGalaxyTV();
-  } else if(feed === 'my'){
-    adminChoice = 'my';
-    localStorage.setItem('jb_admin_feed','my');
-    document.getElementById('feedLabel').innerText='JB Tv LIVE';
-    // recreate yt div if Galaxy destroyed it
-    if(!document.getElementById('ytLive')){
-      let d=document.createElement('div'); d.id='ytLive';
-      document.querySelector('.video-player').prepend(d);
-    }
-    initYT();
-  } else {
-    adminChoice = 'filler';
-    localStorage.setItem('jb_admin_feed','filler');
-    document.getElementById('feedLabel').innerText='JB Tv';
-    if(!document.getElementById('ytLive')){
-      let d=document.createElement('div'); d.id='ytLive';
-      document.querySelector('.video-player').prepend(d);
-    }
-    initYT();
-  }
-  setTimeout(()=>{ window.isApplyingFeed = false; }, 3000);
-};
-
-// 4. Hook MY LIVE / FILLER buttons
-if(!window._adminSetHooked){
-  window._adminSetHooked = true;
-  let origAdminSet = adminSet;
-  window.adminSet = function(t){
-    origAdminSet(t);
-    if(localStorage.getItem('jb_is_live_admin')==='yes' && !window.isApplyingFeed){
-      setSharedFeed(t === 'my' ? 'my' : 'filler');
-      alert(t === 'my' ? '📡 MY LIVE sent to ALL users' : '🎵 FILLER sent to ALL users');
-    }
-  };
-  adminSet = window.adminSet;
-}
-
-// 5. Add Galaxy button INSIDE your existing LIVE panel + visible control box
-let livePanel = document.querySelector('.admin-live .admin-panel');
-if(livePanel && !document.getElementById('galaxyBtnFixed')){
-  let b = document.createElement('button');
-  b.id = 'galaxyBtnFixed';
-  b.innerText = '📺 GALAXY TV - SEND TO EVERYONE';
-  b.style.cssText = "width:100%;padding:12px;border-radius:8px;background:linear-gradient(90deg,#ff0066,#8b5cf6);color:#fff;border:none;font-weight:900;margin-top:8px";
-  b.onclick = function(){ playGalaxyTV(); };
-  livePanel.appendChild(b);
-}
-
-// Visible box under video so you can find it
-if(!document.getElementById('galaxyControlBox')){
-  let box = document.createElement('div');
-  box.id = 'galaxyControlBox';
-  box.style.cssText = "background:#1a1a2e;border:2px solid #8b5cf6;border-radius:16px;padding:12px;margin:12px 0";
-  box.innerHTML = `
-    <p style="font-size:12px;font-weight:900;color:#c4b5fd;margin:0 0 8px 0">🎛 JB TV CONTROL</p>
-    <div style="display:flex;gap:6px">
-      <button onclick="adminSet('my')" style="flex:1;padding:12px;border-radius:10px;background:#ff0066;color:#fff;border:none;font-weight:900">📡 MY LIVE</button>
-      <button onclick="playGalaxyTV()" style="flex:1;padding:12px;border-radius:10px;background:linear-gradient(90deg,#ff0066,#8b5cf6);color:#fff;border:none;font-weight:900">📺 GALAXY</button>
-      <button onclick="adminSet('filler')" style="flex:1;padding:12px;border-radius:10px;background:#333;color:#fff;border:none;font-weight:900">🎵 FILLER</button>
-    </div>
-    <p style="font-size:10px;color:#aaa;margin:8px 0 0 0;text-align:center">Admin only: tap JB PLUS APP 5 times to unlock. Your tap controls ALL phones.</p>
-  `;
-  document.querySelector('.video-card').after(box);
-}
-// Hide control box for normal users, show only for Live Admin
-document.getElementById('galaxyControlBox').style.display =
-  localStorage.getItem('jb_is_live_admin')==='yes' ? 'block' : 'none';
-
-// 6. Every phone checks every 10 seconds
-window.checkSharedFeed = async function(){
-  try{
-    let res = await fetch(SUGGESTION_DB_URL + "?t=" + Date.now());
-    let data = await res.json();
-    if(data.feed && data.feed !== window.currentSharedFeed){
-      applyFeed(data.feed);
-    }
-  }catch(e){}
-};
-checkSharedFeed();
-setInterval(checkSharedFeed, 10000);
-// ===== END FIXED =====
   
   
   
@@ -887,5 +747,1161 @@ if(oldSong){
   
   
 </script>
+  
+  
+ 
+
+  
+  <script>
+// JB CEO PANEL STEP 1
+(function(){
+  let taps=0,lastTap=0;
+
+  let kampala=[...document.querySelectorAll('.topbar span')]
+    .find(el=>el.textContent.includes('Kampala Uganda'));
+
+  if(!kampala){
+    alert('CEO: Kampala Uganda not found');
+    return;
+  }
+
+  kampala.addEventListener('click',function(){
+    let now=Date.now();
+    if(now-lastTap>5000)taps=0;
+    taps++;lastTap=now;
+    if(taps<5)return;
+    taps=0;
+    openCeoLogin();
+  });
+
+  function openCeoLogin(){
+    let pass=prompt('👑 CEO ONLY\nEnter CEO password');
+    if(pass===null)return;
+    if(pass!=='CEO256'){
+      alert('❌ Wrong CEO password');
+      return;
+    }
+    openCeoPanel();
+  }
+
+  function openCeoPanel(){
+    let old=document.getElementById('jbCeoPanel');
+    if(old)old.remove();
+
+    let panel=document.createElement('div');
+    panel.id='jbCeoPanel';
+    panel.style.cssText=
+      'position:fixed;inset:0;z-index:999999;background:#07070f;color:#fff;'+
+      'overflow-y:auto;padding:16px;box-sizing:border-box;font-family:Arial,sans-serif';
+
+    panel.innerHTML=
+      '<div style="max-width:700px;margin:0 auto">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">'+
+          '<b style="color:#ffd700;font-size:22px">👑 JB CEO STUDIO</b>'+
+          '<button id="jbCeoClose" style="background:#c62828;color:#fff;border:none;padding:10px 14px;border-radius:9px;font-weight:bold">✕ CLOSE</button>'+
+        '</div>'+
+
+        '<div style="background:#141424;border:1px solid #ffd700;border-radius:14px;padding:14px;margin-bottom:12px">'+
+          '<b style="color:#ffd700">📋 HOST DASHBOARD</b>'+
+          '<p style="color:#aaa">Register of hosts who entered studio will appear here. CEO only.</p>'+
+        '</div>'+
+
+        '<div style="background:#141424;border:1px solid #00e676;border-radius:14px;padding:14px;margin-bottom:12px">'+
+          '<b style="color:#00e676">👥 ADMIN ACCOUNTS</b>'+
+          '<p style="color:#aaa">Add, edit and delete hosts here.</p>'+
+        '</div>'+
+
+        '<div style="background:#141424;border:1px solid #8b5cf6;border-radius:14px;padding:14px;margin-bottom:12px">'+
+          '<b style="color:#b388ff">🌳 RELAY TREE MONITOR</b>'+
+          '<p style="color:#aaa">Strong, medium and weak phones will appear here while live.</p>'+
+        '</div>'+
+
+        '<div style="background:#141424;border:1px solid #00b0ff;border-radius:14px;padding:14px;margin-bottom:12px">'+
+          '<b style="color:#40c4ff">🧹 BIN CLEANER</b>'+
+          '<p style="color:#aaa">Clear suggestions, songs and old register safely.</p>'+
+        '</div>'+
+
+        '<div style="background:#141424;border:1px solid #ff5252;border-radius:14px;padding:14px;margin-bottom:12px">'+
+          '<b style="color:#ff8a80">📺 TV YOUTUBE LINK</b>'+
+          '<p style="color:#aaa">Paste live video link for all users here.</p>'+
+        '</div>'+
+
+        '<div style="background:#141424;border:1px solid #ff9100;border-radius:14px;padding:14px;margin-bottom:20px">'+
+          '<b style="color:#ffab40">💻 CODE PASTE</b>'+
+          '<p style="color:#aaa">Paste new code, test on CEO phone, publish or rollback.</p>'+
+        '</div>'+
+      '</div>';
+
+    document.body.appendChild(panel);
+    document.getElementById('jbCeoClose').onclick=function(){
+      panel.remove();
+    };
+  }
+
+  console.log('JB CEO panel step 1 loaded');
+})();
+</script>
+  
+  <script>
+// JB CEO STEP 2: DASHBOARD + ADMIN ACCOUNTS
+(function(){
+var DB='https://api.npoint.io/0e11e7e25e02dffdaf36';
+var editing=null;
+
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getDB(){return fetch(DB+'?t='+Date.now()).then(function(r){return r.json();});}
+function saveDB(d){return fetch(DB,{method:'POST',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}
+function input(id,ph,type){
+ return '<input id="'+id+'" type="'+(type||'text')+'" placeholder="'+ph+'" '+
+ 'style="width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:9px;border:none;font-size:16px">';
+}
+function btn(id,text,color){
+ return '<button id="'+id+'" style="width:100%;padding:13px;margin:6px 0;background:'+color+
+ ';color:#fff;border:none;border-radius:10px;font-weight:bold;font-size:15px">'+text+'</button>';
+}
+
+function enhance(panel){
+ if(!panel||panel.dataset.step2)return;
+ panel.dataset.step2='1';
+ var boxes=panel.querySelectorAll('div');
+ var dash=null,admin=null;
+ boxes.forEach(function(b){
+   if(b.textContent.indexOf('HOST DASHBOARD')>-1&&b.textContent.length<250)dash=b;
+   if(b.textContent.indexOf('ADMIN ACCOUNTS')>-1&&b.textContent.length<200)admin=b;
+ });
+ if(dash){
+   dash.innerHTML='<b style="color:#ffd700">📋 HOST DASHBOARD</b>'+
+     '<div id="jbCeoDash" style="color:#ddd;line-height:1.7;margin-top:8px">Loading register...</div>'+
+     btn('jbCeoRefreshDash','🔄 REFRESH REGISTER','#333');
+   document.getElementById('jbCeoRefreshDash').onclick=loadDash;
+   loadDash();
+ }
+ if(admin){
+   admin.innerHTML='<b style="color:#00e676">👥 ADMIN ACCOUNTS</b>'+
+     input('jbAdminName','Host name e.g. Aminah')+
+     input('jbAdminWork','Work number e.g. JB002')+
+     input('jbAdminPass','Password','text')+
+     btn('jbAdminSave','➕ ADD / SAVE HOST','#00c853')+
+     btn('jbAdminCancel','Cancel edit','#444')+
+     '<div id="jbAdminList" style="color:#ddd;line-height:1.7;margin-top:8px">Loading hosts...</div>';
+   document.getElementById('jbAdminSave').onclick=saveHost;
+   document.getElementById('jbAdminCancel').onclick=function(){
+     editing=null;
+     document.getElementById('jbAdminName').value='';
+     document.getElementById('jbAdminWork').value='';
+     document.getElementById('jbAdminPass').value='';
+   };
+   loadHosts();
+ }
+}
+
+function loadDash(){
+ var el=document.getElementById('jbCeoDash');if(!el)return;
+ el.innerHTML='Loading register...';
+ getDB().then(function(d){
+   var reg=d.register||{};
+   var days=Object.keys(reg).sort().reverse();
+   if(!days.length){el.innerHTML='No host entered studio yet.';return;}
+   var html='';
+   days.slice(0,7).forEach(function(day){
+     html+='<div style="color:#ffd700;margin-top:8px"><b>'+esc(day)+'</b></div>';
+     var list=reg[day]||[];
+     if(!list.length)html+='No entries<br>';
+     list.slice().reverse().forEach(function(x){
+       html+=esc(x.time)+' - <b>'+esc(x.name)+'</b> ('+esc(x.workNo)+') '+esc(x.action)+'<br>';
+     });
+   });
+   el.innerHTML=html;
+ }).catch(function(){el.innerHTML='❌ Register failed to load';});
+}
+
+function loadHosts(){
+ var el=document.getElementById('jbAdminList');if(!el)return;
+ getDB().then(function(d){
+   var hosts=d.hosts||[];
+   if(!hosts.length){el.innerHTML='No hosts added yet. Add first host above.';return;}
+   el.innerHTML=hosts.map(function(h,i){
+     return '<div style="background:#0b0b16;border:1px solid #333;border-radius:10px;padding:10px;margin:8px 0">'+
+       '<b>'+esc(h.name)+'</b> ('+esc(h.workNo)+')<br>'+
+       '<span style="color:#aaa">Password: '+esc(h.password)+'</span><br>'+
+       '<button data-edit="'+i+'" style="background:#1565c0;color:#fff;border:none;padding:9px 12px;border-radius:8px;margin:6px 6px 0 0;font-weight:bold">✏️ EDIT</button>'+
+       '<button data-del="'+i+'" style="background:#c62828;color:#fff;border:none;padding:9px 12px;border-radius:8px;margin-top:6px;font-weight:bold">🗑️ DELETE</button>'+
+     '</div>';
+   }).join('');
+   el.querySelectorAll('[data-edit]').forEach(function(b){
+     b.onclick=function(){editHost(hosts[+b.dataset.edit]);};
+   });
+   el.querySelectorAll('[data-del]').forEach(function(b){
+     b.onclick=function(){deleteHost(hosts[+b.dataset.del]);};
+   });
+ }).catch(function(){el.innerHTML='❌ Hosts failed to load';});
+}
+
+function editHost(h){
+ editing=h.workNo;
+ document.getElementById('jbAdminName').value=h.name||'';
+ document.getElementById('jbAdminWork').value=h.workNo||'';
+ document.getElementById('jbAdminPass').value=h.password||'';
+ alert('Editing '+h.name+'. Change details then tap ADD / SAVE HOST');
+}
+
+function saveHost(){
+ var name=document.getElementById('jbAdminName').value.trim();
+ var work=document.getElementById('jbAdminWork').value.trim().toUpperCase();
+ var pass=document.getElementById('jbAdminPass').value.trim();
+ if(!name||!work||!pass)return alert('Fill name, work number and password');
+ getDB().then(function(d){
+   if(!d.hosts)d.hosts=[];
+   var exists=d.hosts.find(function(h){return h.workNo===work&&h.workNo!==editing;});
+   if(exists)return alert('❌ Work number already used by '+exists.name);
+   if(editing){
+     var h=d.hosts.find(function(x){return x.workNo===editing;});
+     if(h){h.name=name;h.workNo=work;h.password=pass;}
+   }else{
+     d.hosts.push({name:name,workNo:work,password:pass,createdAt:Date.now()});
+   }
+   return saveDB(d);
+ }).then(function(){
+   editing=null;
+   document.getElementById('jbAdminName').value='';
+   document.getElementById('jbAdminWork').value='';
+   document.getElementById('jbAdminPass').value='';
+   loadHosts();
+   alert('✅ Host saved');
+ }).catch(function(){alert('❌ Save failed, check internet');});
+}
+
+function deleteHost(h){
+ if(!confirm('Delete host '+h.name+' ('+h.workNo+')?'))return;
+ getDB().then(function(d){
+   d.hosts=(d.hosts||[]).filter(function(x){return x.workNo!==h.workNo;});
+   return saveDB(d);
+ }).then(loadHosts);
+}
+
+new MutationObserver(function(){
+ enhance(document.getElementById('jbCeoPanel'));
+}).observe(document.body,{childList:true});
+enhance(document.getElementById('jbCeoPanel'));
+console.log('JB CEO step 2 loaded');
+})();
+</script>
+  
+
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// JB FIXED LOGIN + LOCK + RELAY TREE AUDIO
+(function(){
+var DB='https://api.npoint.io/0e11e7e25e02dffdaf36';
+var NTFY='jb-podcast-studio-256-x7k9';
+var HOST_ID='jbpodcast256-host-live';
+var origStart=window.startBroadcast,origStop=window.stopBroadcast;
+var peer=null,isHost=false,myStream=null,score=50,capacity=1;
+var hostCap=2,hostRate=24000,children=[],pending=[],nodes=new Map();
+var ctrl=null,parent=null,backup=null,lastAudio=0,watchdog=null;
+var lockTimer=null,treeTimer=null,djTimer=null;
+var session=Date.now()+'-'+Math.random().toString(36).slice(2);
+var mixCtx=null,mixDest=null,micStream=null,djAdded=false,micAdded=false;
+
+function $(id){return document.getElementById(id);}
+function setR(t){if($('rStat'))$('rStat').innerText=t;}
+function setH(t){if($('hostStat'))$('hostStat').innerText=t;}
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getDB(){return fetch(DB+'?t='+Date.now()).then(function(r){return r.json();});}
+function saveDB(d){return fetch(DB,{method:'POST',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}
+function notify(msg){return fetch('https://ntfy.sh/'+NTFY,{method:'POST',
+ headers:{'Title':'JB Podcast Studio','Priority':'high','Tags':'radio'},body:msg}).catch(function(){});}
+function loggedHost(){try{return JSON.parse(localStorage.getItem('jbLoggedHost')||'null');}catch(e){return null;}}
+function addRegister(host,action){
+ if(!host)return Promise.resolve();
+ return getDB().then(function(d){
+  var today=new Date().toISOString().slice(0,10);
+  if(!d.register)d.register={};
+  if(!d.register[today])d.register[today]=[];
+  d.register[today].push({name:host.name,workNo:host.workNo,action:action,
+   time:new Date().toLocaleTimeString(),timestamp:Date.now()});
+  var days=Object.keys(d.register).sort();
+  while(days.length>7)delete d.register[days.shift()];
+  return saveDB(d);
+ }).catch(function(){});
+}
+
+// HOST LOGIN from CEO accounts
+window.tapRadioTitle=function(){
+ var n=Date.now();if(n-ltRadio>5000)tapRadio=0;tapRadio++;ltRadio=n;
+ if(tapRadio<5)return;tapRadio=0;
+ if(localStorage.getItem('jb_is_radio_admin')==='yes')return;
+ var old=$('jbHostLogin');if(old)old.remove();
+ var ov=document.createElement('div');ov.id='jbHostLogin';
+ ov.style.cssText='position:fixed;inset:0;z-index:999998;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box';
+ ov.innerHTML='<div style="width:100%;max-width:380px;background:#0a0a14;color:#fff;padding:18px;border-radius:16px;border:2px solid #00e676;box-sizing:border-box;font-family:Arial">'+
+ '<b style="color:#00e676;font-size:18px">🎙️ HOST LOGIN</b>'+
+ '<input id="jbWorkNo" placeholder="Work number " style="width:100%;box-sizing:border-box;padding:13px;margin:12px 0 8px;border-radius:9px;border:none;font-size:16px">'+
+ '<input id="jbHostPass" type="password" placeholder="Password" style="width:100%;box-sizing:border-box;padding:13px;margin:0 0 12px;border-radius:9px;border:none;font-size:16px">'+
+ '<button id="jbLoginBtn" style="width:100%;padding:14px;background:#00c853;color:#fff;border:none;border-radius:10px;font-weight:bold;font-size:16px">LOGIN TO STUDIO</button>'+
+ '<button id="jbLoginCancel" style="width:100%;padding:11px;margin-top:8px;background:#333;color:#fff;border:none;border-radius:10px;font-weight:bold">Cancel</button></div>';
+ document.body.appendChild(ov);
+ $('jbLoginCancel').onclick=function(){ov.remove();};
+ $('jbLoginBtn').onclick=function(){
+  var work=$('jbWorkNo').value.trim().toUpperCase(),pass=$('jbHostPass').value;
+  getDB().then(function(d){
+   var hosts=(d.hosts&&d.hosts.length)?d.hosts:[{name:'JB',workNo:'JB001',password:'change123'}];
+   var host=hosts.find(function(h){return h.workNo===work&&h.password===pass;});
+   if(!host){notify('⚠️ Failed studio login '+work+' at '+new Date().toLocaleTimeString());
+     alert('❌ Wrong work number or password');return;}
+   localStorage.setItem('jbLoggedHost',JSON.stringify({name:host.name,workNo:host.workNo}));
+   localStorage.setItem('jb_is_radio_admin','yes');
+   return addRegister(host,'entered studio').then(function(){
+     return notify('🎙️ '+host.name+' ('+host.workNo+') entered studio at '+
+       new Date().toLocaleTimeString()+' - not live yet');
+   }).then(function(){ov.remove();location.reload();});
+  }).catch(function(){alert('❌ Login failed, check internet');});
+ };
+};
+var origLogout=window.logoutAdmin;
+if(origLogout)window.logoutAdmin=function(type){
+ if(type==='radio'){var h=loggedHost();
+  if(h){addRegister(h,'left studio');
+   notify('👋 '+h.name+' left studio at '+new Date().toLocaleTimeString());}
+  localStorage.removeItem('jbLoggedHost');}
+ origLogout(type);
+};
+
+// HOST LOCK
+function acquireLock(){
+ var h=loggedHost();
+ if(!h){alert('🔒 Login to studio first: tap JB RADIO 5 times');return Promise.resolve(false);}
+ return getDB().then(function(d){
+  var now=Date.now(),lock=d.hostLock;
+  if(lock&&lock.expires>now&&lock.session!==session){
+    alert('🔴 '+lock.name+' is LIVE now. Wait for them to finish.');return false;}
+  d.hostLock={name:h.name,workNo:h.workNo,session:session,expires:now+30000};
+  return saveDB(d).then(function(){
+   clearInterval(lockTimer);
+   lockTimer=setInterval(function(){getDB().then(function(x){
+     if(x.hostLock&&x.hostLock.session===session){
+       x.hostLock.expires=Date.now()+30000;saveDB(x);}
+   }).catch(function(){});},10000);
+   return true;});
+ }).catch(function(){return true;});
+}
+function releaseLock(){
+ clearInterval(lockTimer);clearInterval(treeTimer);clearInterval(djTimer);
+ return getDB().then(function(d){
+  if(d.hostLock&&d.hostLock.session===session)d.hostLock=null;
+  d.treeReport=null;return saveDB(d);
+ }).catch(function(){});
+}
+
+// RELAY TREE
+function strength(){
+ var c=navigator.connection||{},s=40;
+ if(c.effectiveType==='4g')s+=30;
+ if(c.downlink>=5)s+=20;else if(c.downlink>=2)s+=10;
+ if(c.rtt&&c.rtt<=150)s+=10;
+ score=s;capacity=s>=80?3:s>=60?2:1;
+}
+function ensurePeer(id){
+ return new Promise(function(resolve){
+  if(peer&&!peer.destroyed)return resolve(peer);
+  peer=id?new Peer(id):new Peer();
+  peer.on('open',function(){resolve(peer);});
+  peer.on('error',function(e){
+   if(e.type==='unavailable-id'&&isHost)
+     setTimeout(function(){peer=null;ensurePeer(HOST_ID).then(resolve);},3000);
+   if(e.type==='peer-unavailable')setR('❌ Host not live yet');
+  });
+  peer.on('connection',function(conn){
+   conn.on('data',function(data){
+    if(isHost&&(data.type==='join'||data.type==='need'))assign(data.id,conn,data);
+    if(data.type==='child')callChild(data.id);
+   });
+   conn.on('close',function(){if(isHost)nodes.forEach(function(n,nid){
+     if(n.conn===conn&&nid!==peer.id)removeNode(nid);});});
+  });
+  peer.on('call',function(call){
+   call.answer();
+   call.on('stream',function(stream){parent=call.peer;play(stream);});
+   call.on('close',function(){
+    if(backup)requestFrom(backup);
+    if(ctrl&&ctrl.open)ctrl.send({type:'need',id:peer.id,score:score,capacity:capacity});
+   });
+  });
+ });
+}
+function play(stream){
+ myStream=stream;var a=$('jbTreeAudio');
+ if(!a){a=document.createElement('audio');a.id='jbTreeAudio';
+  a.autoplay=true;a.playsInline=true;document.body.appendChild(a);}
+ a.srcObject=stream;
+ a.play().then(function(){setR('● LIVE ON JBLIVE 🎙️');})
+  .catch(function(){setR('Tap LISTEN again to allow audio');});
+ if($('listenBtn'))$('listenBtn').innerText='🔊 LISTENING LIVE';
+ lastAudio=Date.now();pending.forEach(callChild);pending=[];
+}
+function callChild(id){
+ if(!myStream){if(pending.indexOf(id)<0)pending.push(id);return;}
+ if(children.indexOf(id)>-1)return;
+ var call=peer.call(id,myStream);children.push(id);
+ if(call)call.on('close',function(){children=children.filter(function(x){return x!==id;});});
+ setTimeout(function(){
+  if(call&&call.peerConnection)call.peerConnection.getSenders().forEach(function(s){
+   if(s.track&&s.track.kind==='audio'){
+    var p=s.getParameters();if(!p.encodings)p.encodings=[{}];
+    p.encodings[0].maxBitrate=isHost?hostRate:24000;
+    s.setParameters(p).catch(function(){});}});
+ },500);
+}
+function findParent(exclude,excludeParent){
+ var c=[...nodes.entries()].filter(function(e){
+  return e[0]!==exclude&&e[0]!==excludeParent&&e[1].capacity>0&&e[1].children.length<e[1].capacity;
+ }).sort(function(a,b){return b[1].score-a[1].score;});
+ if(c.length)return c[0][0];
+ var weak=[...nodes.entries()].filter(function(e){
+  return e[0]!==exclude&&e[0]!==excludeParent&&e[0]!==peer.id&&e[1].children.length<1;
+ }).sort(function(a,b){return b[1].score-a[1].score;});
+ if(weak.length){weak[0][1].capacity=1;
+  if(weak[0][1].conn)weak[0][1].conn.send({type:'capacity',capacity:1});
+  return weak[0][0];}
+ return peer.id;
+}
+function assign(id,conn,info){
+ info=info||{};
+ if(!nodes.has(id))nodes.set(id,{children:[],conn:conn,parent:null,
+  capacity:info.capacity||1,score:info.score||50});
+ else{var n=nodes.get(id);if(conn)n.conn=conn;
+  n.capacity=Math.max(n.capacity,info.capacity||1);n.score=info.score||n.score;}
+ nodes.forEach(function(n){n.children=n.children.filter(function(c){return c!==id;});});
+ var p=findParent(id,null);nodes.get(p).children.push(id);nodes.get(id).parent=p;
+ var bk=findParent(id,p);
+ if(conn)conn.send({type:'parent',parentId:p,backupId:bk});
+ if(p===peer.id)callChild(id);
+ setH('🔴 LIVE - Listeners in tree: '+(nodes.size-1));reportTree();
+}
+function removeNode(dead){
+ if(!nodes.has(dead))return;
+ var orphans=nodes.get(dead).children.slice();nodes.delete(dead);
+ nodes.forEach(function(n){n.children=n.children.filter(function(c){return c!==dead;});});
+ children=children.filter(function(id){return id!==dead;});
+ orphans.forEach(function(oid){var n=nodes.get(oid);
+  if(n)assign(oid,n.conn,{capacity:n.capacity,score:n.score});});
+ reportTree();
+}
+function requestFrom(id){
+ if(!id||id===peer.id||id===HOST_ID)return;
+ var c=peer.connect(id);
+ c.on('open',function(){c.send({type:'child',id:peer.id});});
+}
+function connectHost(){
+ ctrl=peer.connect(HOST_ID,{reliable:true});
+ ctrl.on('open',function(){ctrl.send({type:'join',id:peer.id,score:score,capacity:capacity});});
+ ctrl.on('data',function(data){
+  if(data.type==='parent'){parent=data.parentId;backup=data.backupId;
+   setR('● Connected, waiting audio...');requestFrom(parent);}
+  if(data.type==='capacity')capacity=Math.max(capacity,data.capacity);
+ });
+}
+function startWatchdog(){
+ clearInterval(watchdog);
+ watchdog=setInterval(function(){
+  var a=$('jbTreeAudio');if(a&&a.currentTime>0)lastAudio=Date.now();
+  if(myStream&&Date.now()-lastAudio>5000){
+   lastAudio=Date.now();setR('● Reconnecting audio...');
+   if(backup&&backup!==parent){parent=backup;requestFrom(parent);}
+   if(ctrl&&ctrl.open)ctrl.send({type:'need',id:peer.id,score:score,capacity:capacity});
+   else connectHost();}
+ },2000);
+}
+function reportTree(){
+ if(!isHost)return;var h=loggedHost();
+ var list=[...nodes.entries()].map(function(e){
+  return {id:e[0].slice(0,12),parent:e[1].parent?e[1].parent.slice(0,12):null,
+   score:e[1].score,capacity:e[1].capacity,children:e[1].children.length,
+   strength:e[1].score>=80?'strong':e[1].score>=60?'medium':'weak'};});
+ getDB().then(function(d){
+  d.treeReport={updated:Date.now(),host:h?h.name:'Host',nodes:list};
+  return saveDB(d);}).catch(function(){});
+}
+function enhanceTree(panel){
+ if(!panel||panel.dataset.tree)return;
+ var box=[...panel.querySelectorAll('div')].find(function(b){
+  return b.textContent.indexOf('RELAY TREE MONITOR')>-1&&b.textContent.length<250;});
+ if(!box)return;panel.dataset.tree='1';
+ box.innerHTML='<b style="color:#b388ff">🌳 RELAY TREE MONITOR</b>'+
+  '<div id="jbCeoTree" style="color:#ddd;line-height:1.7;margin-top:8px">Loading tree...</div>'+
+  '<button id="jbCeoTreeRefresh" style="width:100%;padding:12px;margin-top:8px;background:#333;color:#fff;border:none;border-radius:10px;font-weight:bold">🔄 REFRESH TREE</button>';
+ $('jbCeoTreeRefresh').onclick=loadTree;loadTree();
+}
+function loadTree(){
+ var el=$('jbCeoTree');if(!el)return;
+ getDB().then(function(d){
+  var r=d.treeReport;
+  if(!r||Date.now()-r.updated>30000){el.innerHTML='No live tree now. Start radio, then refresh.';return;}
+  el.innerHTML='<b>Host:</b> '+esc(r.host)+'<br>'+r.nodes.map(function(n){
+   var icon=n.strength==='strong'?'🟢':n.strength==='medium'?'🟡':'🔴';
+   return icon+' <b>'+esc(n.id)+'</b> '+esc(n.strength)+' score '+n.score+
+    ' capacity '+n.capacity+' children '+n.children+
+    (n.parent?'<br><span style="color:#aaa">↳ parent '+esc(n.parent)+'</span>':
+     ' <span style="color:#ffd700">HOST</span>');
+  }).join('<br>');
+ }).catch(function(){el.innerHTML='❌ Tree failed to load';});
+}
+new MutationObserver(function(){enhanceTree($('jbCeoPanel'));})
+ .observe(document.body,{childList:true});
+
+// FIXED HOST STREAM: reuse Agora mic + DJ, wait for tracks
+function addTrackToMix(track){
+ if(!track||!mixCtx)return false;
+ mixCtx.createMediaStreamSource(new MediaStream([track])).connect(mixDest);
+ return true;
+}
+function tryAddMic(){
+ if(micAdded)return true;
+ try{
+  if(typeof localTrack!=='undefined'&&localTrack&&localTrack.getMediaStreamTrack){
+   if(addTrackToMix(localTrack.getMediaStreamTrack())){micAdded=true;return true;}
+  }
+ }catch(e){}
+ return false;
+}
+function tryAddDj(){
+ if(djAdded)return true;
+ try{
+  if(typeof djTrack!=='undefined'&&djTrack&&djTrack.getMediaStreamTrack){
+   if(addTrackToMix(djTrack.getMediaStreamTrack())){djAdded=true;return true;}
+  }
+ }catch(e){}
+ try{
+  if(typeof djAudio!=='undefined'&&djAudio&&djAudio.captureStream){
+   var s=djAudio.captureStream();
+   if(s.getAudioTracks().length){
+    mixCtx.createMediaStreamSource(s).connect(mixDest);djAdded=true;return true;}
+  }
+ }catch(e){}
+ return false;
+}
+function buildHostStream(){
+ mixCtx=new (window.AudioContext||window.webkitAudioContext)();
+ mixDest=mixCtx.createMediaStreamDestination();
+ micAdded=false;djAdded=false;
+ if(mixCtx.resume)mixCtx.resume();
+ clearInterval(djTimer);
+ djTimer=setInterval(function(){tryAddMic();tryAddDj();},1500);
+ var tries=0;
+ return new Promise(function(resolve){
+  var wait=setInterval(function(){
+   tries++;tryAddMic();tryAddDj();
+   if(micAdded||tries>=10){
+    clearInterval(wait);
+    if(micAdded)return resolve(mixDest.stream);
+    navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
+    .then(function(stream){
+      micStream=stream;micAdded=true;
+      mixCtx.createMediaStreamSource(stream).connect(mixDest);
+      resolve(mixDest.stream);
+    }).catch(function(e){
+      setH('Mic permission denied. Allow microphone, use https link not file.');
+      resolve(mixDest.stream);
+    });
+   }
+  },500);
+ });
+}
+
+// BUTTONS
+window.startBroadcast=function(){
+ if(isHost)return Promise.resolve();
+ return acquireLock().then(function(ok){
+  if(!ok)return;
+  setH('Starting radio...');
+  return Promise.resolve().then(function(){return origStart&&origStart();})
+  .catch(function(e){setH('Agora error, relay continuing: '+e.message);})
+  .then(function(){
+   strength();hostCap=score>=80?3:score>=60?2:1;
+   hostRate=score>=60?32000:24000;
+   return buildHostStream();
+  }).then(function(stream){
+   myStream=stream;isHost=true;capacity=hostCap;
+   return ensurePeer(HOST_ID);
+  }).then(function(){
+   nodes.clear();
+   nodes.set(peer.id,{children:[],conn:null,parent:null,capacity:hostCap,score:score});
+   var h=loggedHost();
+   setH('🔴 LIVE - Relay ready, direct capacity '+hostCap);
+   setR('● LIVE ON JBLIVE 🎙️');
+   reportTree();clearInterval(treeTimer);treeTimer=setInterval(reportTree,10000);
+   return addRegister(h,'went LIVE').then(function(){
+    return notify('🔴 LIVE NOW: '+(h?h.name:'Host')+' started radio at '+
+      new Date().toLocaleTimeString());});
+  }).catch(function(e){
+   setH('Relay error: '+e.message);alert('Relay audio error: '+e.message);});
+ });
+};
+window.stopBroadcast=function(){
+ var h=loggedHost();isHost=false;children=[];nodes.clear();
+ if(peer){peer.destroy();peer=null;}
+ if(micStream)micStream.getTracks().forEach(function(t){t.stop();});
+ return releaseLock().then(function(){return addRegister(h,'stopped radio');})
+ .then(function(){return notify('⏹️ '+(h?h.name:'Host')+
+   ' stopped radio at '+new Date().toLocaleTimeString());})
+ .then(function(){return origStop&&origStop();});
+};
+window.startListening=function(){
+ if(isHost)return;
+ setR('● Joining JBLIVE...');
+ if($('listenBtn'))$('listenBtn').innerText='⏳ CONNECTING...';
+ strength();ensurePeer().then(function(){connectHost();startWatchdog();});
+};
+console.log('JB fixed login lock relay loaded');
+})();
+</script>
+  
+  <script>
+// JB CEO STEP 3: BIN CLEANER + TV LINK + CODE PASTE SYSTEM
+(function(){
+var DB='https://api.npoint.io/0e11e7e25e02dffdaf36';
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getDB(){return fetch(DB+'?t='+Date.now()).then(function(r){return r.json();});}
+function saveDB(d){return fetch(DB,{method:'POST',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}
+function btn(id,text,color){
+ return '<button id="'+id+'" style="width:100%;padding:12px;margin:6px 0;background:'+color+
+ ';color:#fff;border:none;border-radius:10px;font-weight:bold">'+text+'</button>';}
+function cleanCode(code){
+ code=String(code||'').trim();
+ var m=code.match(/<script[^>]*>([\s\S]*?)<\/script>/i);
+ if(m)code=m[1];
+ return code.replace(/```(?:html|js|javascript)?/g,'').trim();
+}
+function runCode(code,label){
+ try{new Function(cleanCode(code))();console.log('JB code ran:',label);}
+ catch(e){alert('Code error in '+label+': '+e.message);}
+}
+function youtubeId(url){
+ var m=String(url||'').match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+ return m?m[1]:null;
+}
+function applyTv(url){
+ var id=youtubeId(url);if(!id)return;
+ var frames=document.querySelectorAll('iframe');
+ frames.forEach(function(f){
+  if(/youtube|youtu\.be/i.test(f.src||'')){
+   f.src='https://www.youtube.com/embed/'+id+'?autoplay=0&rel=0';
+  }
+ });
+ localStorage.setItem('jbTvLink',url);
+}
+
+// Load published code + TV link for every user
+getDB().then(function(d){
+ if(d.tvLink)applyTv(d.tvLink);
+ if(d.customCode&&d.customCode.enabled&&d.customCode.code){
+  runCode(d.customCode.code,d.customCode.name||'published code');
+ }
+}).catch(function(){});
+// CEO test code only on this phone
+var testCode=localStorage.getItem('jbTestCode');
+if(testCode)runCode(testCode,'CEO test code');
+
+function findBox(panel,text){
+ return [...panel.querySelectorAll('div')].find(function(b){
+  return b.textContent.indexOf(text)>-1&&b.textContent.length<300;});
+}
+function enhance(panel){
+ if(!panel||panel.dataset.step3)return;
+ var binBox=findBox(panel,'BIN CLEANER');
+ var tvBox=findBox(panel,'TV YOUTUBE LINK');
+ var codeBox=findBox(panel,'CODE PASTE');
+ if(!binBox&&!tvBox&&!codeBox)return;
+ panel.dataset.step3='1';
+
+ if(binBox){
+  binBox.innerHTML='<b style="color:#40c4ff">🧹 BIN CLEANER</b>'+
+   '<div id="jbBinCounts" style="color:#ddd;line-height:1.7;margin:8px 0">Loading bin...</div>'+
+   btn('jbBinRefresh','🔄 REFRESH COUNTS','#333')+
+   btn('jbClearSug','Clear suggestions','#6a1b9a')+
+   btn('jbClearSongs','Clear song requests','#1565c0')+
+   btn('jbClearReg','Clear old register','#ef6c00')+
+   btn('jbClearLock','Clear host lock + tree','#444')+
+   btn('jbEmptyBin','⚠️ EMPTY BIN SAFELY','#c62828');
+  $('jbBinRefresh').onclick=loadCounts;
+  $('jbClearSug').onclick=function(){clearKeys(['suggestions'],'suggestions');};
+  $('jbClearSongs').onclick=function(){clearKeys(['songs'],'song requests');};
+  $('jbClearReg').onclick=function(){clearKeys(['register'],'register');};
+  $('jbClearLock').onclick=function(){clearKeys(['hostLock','treeReport'],'host lock and tree');};
+  $('jbEmptyBin').onclick=emptyBin;
+  loadCounts();
+ }
+ if(tvBox){
+  tvBox.innerHTML='<b style="color:#ff8a80">📺 TV YOUTUBE LINK</b>'+
+   '<input id="jbTvInput" placeholder="Paste YouTube live/video link" '+
+   'style="width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:9px;border:none;font-size:15px">'+
+   btn('jbTvSave','💾 SAVE TV LINK FOR ALL','#c62828')+
+   btn('jbTvClear','Clear TV link','#444')+
+   '<div id="jbTvNow" style="color:#aaa;word-break:break-all"></div>';
+  getDB().then(function(d){
+   if(d.tvLink){$('jbTvInput').value=d.tvLink;
+    $('jbTvNow').innerHTML='Now: '+esc(d.tvLink);}
+  }).catch(function(){});
+  $('jbTvSave').onclick=function(){
+   var url=$('jbTvInput').value.trim();
+   if(!youtubeId(url))return alert('❌ Paste correct YouTube link');
+   getDB().then(function(d){d.tvLink=url;return saveDB(d);})
+   .then(function(){applyTv(url);$('jbTvNow').innerHTML='Now: '+esc(url);
+     alert('✅ TV link saved. Users refresh to see it.');})
+   .catch(function(){alert('❌ Save failed');});
+  };
+  $('jbTvClear').onclick=function(){
+   getDB().then(function(d){d.tvLink='';return saveDB(d);})
+   .then(function(){$('jbTvInput').value='';$('jbTvNow').innerHTML='';
+     localStorage.removeItem('jbTvLink');alert('TV link cleared');});
+  };
+ }
+ if(codeBox){
+  codeBox.innerHTML='<b style="color:#ffab40">💻 CODE PASTE</b>'+
+   '<input id="jbCodeName" placeholder="Code name e.g. New banner" '+
+   'style="width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:9px;border:none;font-size:15px">'+
+   '<textarea id="jbCodeInput" placeholder="Paste JavaScript code here. Script tags allowed." '+
+   'style="width:100%;box-sizing:border-box;height:180px;padding:12px;border-radius:9px;border:none;font-size:13px"></textarea>'+
+   btn('jbCodeTest','🧪 TEST ON MY PHONE ONLY','#ef6c00')+
+   btn('jbCodePublish','🚀 PUBLISH TO ALL USERS','#00c853')+
+   btn('jbCodeDisable','⏸️ DISABLE PUBLISHED CODE','#444')+
+   btn('jbCodeRollback','↩️ ROLLBACK PREVIOUS CODE','#1565c0')+
+   btn('jbCodeDelete','🗑️ DELETE PUBLISHED + TEST CODE','#c62828')+
+   '<div id="jbCodeNow" style="color:#aaa;line-height:1.6"></div>';
+  loadCodeInfo();
+  $('jbCodeTest').onclick=function(){
+   var code=$('jbCodeInput').value.trim();
+   if(!code)return alert('Paste code first');
+   localStorage.setItem('jbTestCode',code);
+   alert('Test code saved on this phone only. Refresh app to test.');
+   location.reload();
+  };
+  $('jbCodePublish').onclick=function(){
+   var name=$('jbCodeName').value.trim()||'CEO code';
+   var code=$('jbCodeInput').value.trim();
+   if(!code)return alert('Paste code first');
+   if(!confirm('Publish "'+name+'" to all users?'))return;
+   getDB().then(function(d){
+    var prev=d.customCode||null;
+    d.customCode={name:name,code:code,enabled:true,updated:Date.now(),previous:prev};
+    return saveDB(d);
+   }).then(function(){localStorage.removeItem('jbTestCode');loadCodeInfo();
+     alert('✅ Published. Users get it on refresh.');})
+   .catch(function(){alert('❌ Publish failed. Code may be too big for bin.');});
+  };
+  $('jbCodeDisable').onclick=function(){
+   getDB().then(function(d){
+    if(d.customCode)d.customCode.enabled=false;return saveDB(d);})
+   .then(function(){loadCodeInfo();alert('Published code disabled');});
+  };
+  $('jbCodeRollback').onclick=function(){
+   getDB().then(function(d){
+    if(!d.customCode||!d.customCode.previous){
+      alert('No previous code saved');return null;}
+    d.customCode=d.customCode.previous;return saveDB(d);})
+   .then(function(){loadCodeInfo();alert('Rollback done. Refresh app.');});
+  };
+  $('jbCodeDelete').onclick=function(){
+   if(!confirm('Delete published code and test code?'))return;
+   localStorage.removeItem('jbTestCode');
+   getDB().then(function(d){d.customCode=null;return saveDB(d);})
+   .then(function(){$('jbCodeInput').value='';loadCodeInfo();
+     alert('Code deleted. Refresh app.');});
+  };
+ }
+}
+function loadCounts(){
+ var el=$('jbBinCounts');if(!el)return;
+ getDB().then(function(d){
+  el.innerHTML=
+   'Suggestions: <b>'+((d.suggestions||[]).length)+'</b><br>'+
+   'Song requests: <b>'+((d.songs||[]).length)+'</b><br>'+
+   'Hosts: <b>'+((d.hosts||[]).length)+'</b><br>'+
+   'Register days: <b>'+Object.keys(d.register||{}).length+'</b><br>'+
+   'Host lock: <b>'+(d.hostLock?esc(d.hostLock.name):'none')+'</b><br>'+
+   'TV link: <b>'+(d.tvLink?'saved':'none')+'</b><br>'+
+   'Published code: <b>'+(d.customCode?esc(d.customCode.name)+' '+(d.customCode.enabled?'ON':'OFF'):'none')+'</b>';
+ }).catch(function(){el.innerHTML='❌ Bin failed to load';});
+}
+function clearKeys(keys,label){
+ if(!confirm('Clear '+label+'?'))return;
+ getDB().then(function(d){
+  keys.forEach(function(k){
+   if(k==='suggestions'||k==='songs')d[k]=[];
+   else if(k==='register')d[k]={};
+   else d[k]=null;});
+  return saveDB(d);
+ }).then(function(){loadCounts();alert('✅ Cleared '+label);});
+}
+function emptyBin(){
+ if(!confirm('Empty bin safely? Hosts, TV link and published code stay.'))return;
+ getDB().then(function(d){
+  d.suggestions=[];d.songs=[];d.register={};
+  d.hostLock=null;d.treeReport=null;
+  return saveDB(d);
+ }).then(function(){loadCounts();alert('✅ Bin emptied safely');});
+}
+function loadCodeInfo(){
+ var el=$('jbCodeNow');if(!el)return;
+ getDB().then(function(d){
+  var c=d.customCode;
+  el.innerHTML=c?('Published: <b>'+esc(c.name)+'</b> '+(c.enabled?'✅ ON':'⏸️ OFF')+
+    '<br>Updated: '+new Date(c.updated).toLocaleString()):
+    'No published code yet.';
+  if(c&&$('jbCodeInput')&&!$('jbCodeInput').value){
+   $('jbCodeName').value=c.name||'';$('jbCodeInput').value=c.code||'';}
+ }).catch(function(){el.innerHTML='❌ Code info failed';});
+}
+new MutationObserver(function(){enhance($('jbCeoPanel'));})
+ .observe(document.body,{childList:true});
+enhance($('jbCeoPanel'));
+console.log('JB CEO step 3 loaded');
+})();
+</script>
+  
+  <script>
+// JB CEO STEP 4: UNIVERSAL TV LINK
+(function(){
+var DB='https://api.npoint.io/0e11e7e25e02dffdaf36';
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getDB(){return fetch(DB+'?t='+Date.now()).then(function(r){return r.json();});}
+function saveDB(d){return fetch(DB,{method:'POST',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}
+
+function playerBox(){
+ var old=$('jbUniversalTv');
+ if(old)return old;
+ var target=null;
+ document.querySelectorAll('iframe').forEach(function(f){
+  if(!target&&/youtube|youtu\.be|facebook|tiktok|vimeo/i.test(f.src||''))target=f;
+ });
+ if(!target)target=document.querySelector('video');
+ if(!target)return null;
+ var box=document.createElement('div');
+ box.id='jbUniversalTv';
+ box.style.cssText='width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin:8px 0';
+ target.parentNode.insertBefore(box,target);
+ target.style.display='none';
+ return box;
+}
+function iframeHtml(src){
+ return '<iframe src="'+esc(src)+'" style="width:100%;height:100%;border:0" '+
+  'allow="autoplay;encrypted-media;picture-in-picture;fullscreen" allowfullscreen></iframe>';
+}
+function openLinkHtml(url,label){
+ return '<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:16px;box-sizing:border-box;text-align:center;font-family:Arial">'+
+  '<b>'+esc(label)+'</b><p style="color:#aaa">This platform blocks playing inside app.</p>'+
+  '<a href="'+esc(url)+'" target="_blank" style="background:#00c853;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">▶ OPEN VIDEO</a></div>';
+}
+function applyUniversal(url){
+ url=String(url||'').trim();if(!url)return;
+ var box=playerBox();if(!box)return;
+ var m;
+ // YouTube
+ m=url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+ if(m){box.innerHTML=iframeHtml('https://www.youtube.com/embed/'+m[1]+'?rel=0');return;}
+ // Vimeo
+ m=url.match(/vimeo\.com\/(\d+)/);
+ if(m){box.innerHTML=iframeHtml('https://player.vimeo.com/video/'+m[1]);return;}
+ // Dailymotion
+ m=url.match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/);
+ if(m){box.innerHTML=iframeHtml('https://www.dailymotion.com/embed/video/'+m[1]);return;}
+ // TikTok video
+ m=url.match(/tiktok\.com\/.*\/video\/(\d+)/);
+ if(m){box.innerHTML=iframeHtml('https://www.tiktok.com/embed/v2/'+m[1]);return;}
+ if(/tiktok\.com/i.test(url)){box.innerHTML=openLinkHtml(url,'TikTok Live / Video');return;}
+ // Facebook video/live/reel
+ if(/facebook\.com|fb\.watch/i.test(url)){
+  box.innerHTML=iframeHtml('https://www.facebook.com/plugins/video.php?href='+
+   encodeURIComponent(url)+'&show_text=false&autoplay=false');
+  return;
+ }
+ // Instagram reel/post
+ m=url.match(/instagram\.com\/(reel|p)\/([A-Za-z0-9_-]+)/);
+ if(m){box.innerHTML=iframeHtml('https://www.instagram.com/'+m[1]+'/'+m[2]+'/embed');return;}
+ // Direct video file
+ if(/\.(mp4|webm|mov)(\?|$)/i.test(url)){
+  box.innerHTML='<video src="'+esc(url)+'" controls playsinline '+
+   'style="width:100%;height:100%;background:#000"></video>';
+  return;
+ }
+ // HLS live stream
+ if(/\.m3u8(\?|$)/i.test(url)){
+  box.innerHTML='<video id="jbHlsVideo" controls playsinline '+
+   'style="width:100%;height:100%;background:#000"></video>';
+  var v=$('jbHlsVideo');
+  if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=url;}
+  else{
+   var sc=document.createElement('script');
+   sc.src='https://cdn.jsdelivr.net/npm/hls.js@1';
+   sc.onload=function(){
+    if(window.Hls&&Hls.isSupported()){
+     var hls=new Hls();hls.loadSource(url);hls.attachMedia(v);
+    }else v.src=url;
+   };
+   document.head.appendChild(sc);
+  }
+  return;
+ }
+ // Any other website embed link
+ if(/^https?:\/\//i.test(url)){
+  box.innerHTML=iframeHtml(url);
+  setTimeout(function(){
+   // If site blocks iframe, user still has saved link in CEO panel
+  },1000);
+  return;
+ }
+ box.innerHTML=openLinkHtml(url,'Video link');
+}
+
+// Load saved TV link for all users
+getDB().then(function(d){if(d.tvLink)applyUniversal(d.tvLink);}).catch(function(){});
+
+// Upgrade CEO TV form
+function enhance(panel){
+ if(!panel||panel.dataset.step4)return;
+ var input=$('jbTvInput'),save=$('jbTvSave');
+ if(!input||!save)return;
+ panel.dataset.step4='1';
+ input.placeholder='Paste any video link: YouTube, Facebook, TikTok, mp4, m3u8...';
+ save.innerText='💾 SAVE VIDEO LINK FOR ALL';
+ var fresh=save.cloneNode(true);
+ save.parentNode.replaceChild(fresh,save);
+ fresh.onclick=function(){
+  var url=input.value.trim();
+  if(!/^https?:\/\//i.test(url))return alert('❌ Paste full link starting https://');
+  getDB().then(function(d){d.tvLink=url;return saveDB(d);})
+  .then(function(){
+   applyUniversal(url);
+   if($('jbTvNow'))$('jbTvNow').innerHTML='Now: '+esc(url);
+   alert('✅ Video link saved. Users refresh to see it.');
+  }).catch(function(){alert('❌ Save failed. Test on https app link, not editor preview.');});
+ };
+}
+new MutationObserver(function(){enhance($('jbCeoPanel'));})
+ .observe(document.body,{childList:true});
+enhance($('jbCeoPanel'));
+console.log('JB universal TV loaded');
+})();
+</script>
+  
+  <script>
+// JB CEO STEP 6: SPONSORS + CODE SNIPPETS LIBRARY
+(function(){
+var DB='https://api.npoint.io/0e11e7e25e02dffdaf36';
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getDB(){return fetch(DB+'?t='+Date.now()).then(function(r){return r.json();});}
+function saveDB(d){return fetch(DB,{method:'POST',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});}
+function btn(id,text,color){
+ return '<button id="'+id+'" style="width:100%;padding:12px;margin:6px 0;background:'+color+
+ ';color:#fff;border:none;border-radius:10px;font-weight:bold">'+text+'</button>';}
+function inp(id,ph){
+ return '<input id="'+id+'" placeholder="'+ph+'" style="width:100%;box-sizing:border-box;'+
+ 'padding:12px;margin:6px 0;border-radius:9px;border:none;font-size:15px">';}
+function cleanCode(code){
+ code=String(code||'').trim();
+ var m=code.match(/<script[^>]*>([\s\S]*?)<\/script>/i);
+ if(m)code=m[1];
+ return code.replace(/```(?:html|js|javascript)?/g,'').trim();
+}
+function runSnippet(s){
+ try{new Function(cleanCode(s.code))();console.log('Snippet ran:',s.name);}
+ catch(e){console.log('Snippet error',s.name,e.message);}
+}
+
+// Run enabled snippets + sponsors for all users
+getDB().then(function(d){
+ (d.snippets||[]).filter(function(s){return s.enabled;}).forEach(runSnippet);
+ showSponsors(d.sponsors||[]);
+}).catch(function(){});
+
+var sponsorTimer=null,sponsorIndex=0;
+function showSponsors(list){
+ list=list.filter(function(s){return s.enabled!==false;});
+ var old=$('jbSponsor');if(old)old.remove();
+ clearInterval(sponsorTimer);
+ if(!list.length||sessionStorage.getItem('jbSponsorClosed'))return;
+ var box=document.createElement('div');box.id='jbSponsor';
+ box.style.cssText='position:fixed;left:10px;bottom:86px;z-index:999996;max-width:230px;'+
+  'background:#111;color:#fff;border:2px solid #00e676;border-radius:14px;padding:10px;'+
+  'box-sizing:border-box;font-family:Arial;box-shadow:0 4px 20px rgba(0,0,0,.5)';
+ document.body.appendChild(box);
+ function draw(){
+  var s=list[sponsorIndex%list.length];sponsorIndex++;
+  var link=s.link||'';
+  if(s.whatsapp){
+   var num=String(s.whatsapp).replace(/\D/g,'');
+   link='https://wa.me/'+num+'?text='+encodeURIComponent('Hello, I saw you on JB PLUS APP');
+  }
+  box.innerHTML=
+   '<button id="jbSponsorClose" style="position:absolute;right:6px;top:6px;background:#c62828;'+
+   'color:#fff;border:none;border-radius:7px;padding:3px 8px;font-weight:bold">✕</button>'+
+   '<div style="color:#00e676;font-size:11px;font-weight:bold">SPONSOR</div>'+
+   (s.image?'<img src="'+esc(s.image)+'" style="width:100%;max-height:110px;object-fit:cover;border-radius:9px;margin:6px 0">':'')+
+   '<b>'+esc(s.name)+'</b>'+
+   (s.text?'<div style="color:#aaa;font-size:13px">'+esc(s.text)+'</div>':'')+
+   (link?'<a href="'+esc(link)+'" target="_blank" style="display:block;text-align:center;'+
+    'background:#00c853;color:#fff;padding:9px;border-radius:9px;margin-top:8px;'+
+    'text-decoration:none;font-weight:bold">OPEN</a>':'');
+  $('jbSponsorClose').onclick=function(){
+   sessionStorage.setItem('jbSponsorClosed','1');box.remove();clearInterval(sponsorTimer);};
+ }
+ draw();
+ if(list.length>1)sponsorTimer=setInterval(draw,10000);
+}
+
+function section(id,title,color,inner){
+ return '<div id="'+id+'" style="background:#141424;border:1px solid '+color+
+  ';border-radius:14px;padding:14px;margin-bottom:12px">'+
+  '<b style="color:'+color+'">'+title+'</b>'+inner+'</div>';
+}
+function enhance(panel){
+ if(!panel||panel.dataset.step6)return;
+ var wrap=panel.querySelector('div');if(!wrap)return;
+ panel.dataset.step6='1';
+ var holder=document.createElement('div');
+ holder.innerHTML=
+ section('jbCeoSponsors','💰 SPONSORS / ADS','#00e676',
+  inp('jbSponsorName','Sponsor name')+
+  inp('jbSponsorText','Short text e.g. Best phones in Kampala')+
+  inp('jbSponsorImage','Image link https://...')+
+  inp('jbSponsorLink','Website/Facebook link https://...')+
+  inp('jbSponsorWhats','WhatsApp number e.g. 2567...')+
+  btn('jbSponsorAdd','➕ ADD SPONSOR','#00c853')+
+  '<div id="jbSponsorList" style="color:#ddd;line-height:1.7">Loading sponsors...</div>')+
+ section('jbCeoSnippets','🧩 CODE SNIPPETS LIBRARY','#ff9100',
+  '<p style="color:#aaa">Save many codes. Enable only tested ones.</p>'+
+  inp('jbSnippetName','Snippet name')+
+  '<textarea id="jbSnippetCode" placeholder="Paste code here" style="width:100%;'+
+  'box-sizing:border-box;height:160px;padding:12px;border-radius:9px;border:none;font-size:13px"></textarea>'+
+  btn('jbSnippetSave','💾 SAVE SNIPPET OFF','#ef6c00')+
+  btn('jbSnippetImport','📥 IMPORT OLD PUBLISHED CODE AS SNIPPET','#1565c0')+
+  '<div id="jbSnippetList" style="color:#ddd;line-height:1.7">Loading snippets...</div>');
+ wrap.appendChild(holder);
+ $('jbSponsorAdd').onclick=addSponsor;
+ $('jbSnippetSave').onclick=saveSnippet;
+ $('jbSnippetImport').onclick=importOldCode;
+ loadSponsors();loadSnippets();
+}
+function addSponsor(){
+ var s={name:$('jbSponsorName').value.trim(),
+  text:$('jbSponsorText').value.trim(),
+  image:$('jbSponsorImage').value.trim(),
+  link:$('jbSponsorLink').value.trim(),
+  whatsapp:$('jbSponsorWhats').value.trim(),enabled:true};
+ if(!s.name)return alert('Write sponsor name');
+ getDB().then(function(d){
+  if(!d.sponsors)d.sponsors=[];d.sponsors.push(s);return saveDB(d);
+ }).then(function(){
+  ['jbSponsorName','jbSponsorText','jbSponsorImage','jbSponsorLink','jbSponsorWhats']
+   .forEach(function(id){$(id).value='';});
+  loadSponsors();alert('✅ Sponsor added. Refresh app to see banner.');
+ }).catch(function(){alert('❌ Sponsor save failed');});
+}
+function loadSponsors(){
+ var el=$('jbSponsorList');if(!el)return;
+ getDB().then(function(d){
+  var list=d.sponsors||[];
+  if(!list.length){el.innerHTML='No sponsors yet.';return;}
+  el.innerHTML=list.map(function(s,i){
+   return '<div style="background:#0b0b16;border:1px solid #333;border-radius:10px;padding:10px;margin:8px 0">'+
+    '<b>'+esc(s.name)+'</b> '+(s.enabled===false?'⏸️ OFF':'✅ ON')+'<br>'+
+    '<span style="color:#aaa">'+esc(s.text||'')+'</span><br>'+
+    '<button data-sp-toggle="'+i+'" style="background:#1565c0;color:#fff;border:none;padding:8px 11px;border-radius:8px;margin:6px 6px 0 0;font-weight:bold">'+
+    (s.enabled===false?'ENABLE':'DISABLE')+'</button>'+
+    '<button data-sp-del="'+i+'" style="background:#c62828;color:#fff;border:none;padding:8px 11px;border-radius:8px;margin-top:6px;font-weight:bold">DELETE</button></div>';
+  }).join('');
+  el.querySelectorAll('[data-sp-toggle]').forEach(function(b){
+   b.onclick=function(){getDB().then(function(dd){
+     dd.sponsors[+b.dataset.spToggle].enabled=
+      dd.sponsors[+b.dataset.spToggle].enabled===false;
+     return saveDB(dd);}).then(loadSponsors);};
+  });
+  el.querySelectorAll('[data-sp-del]').forEach(function(b){
+   b.onclick=function(){if(!confirm('Delete sponsor?'))return;
+    getDB().then(function(dd){dd.sponsors.splice(+b.dataset.spDel,1);return saveDB(dd);})
+    .then(loadSponsors);};
+  });
+ }).catch(function(){el.innerHTML='❌ Sponsors failed';});
+}
+function saveSnippet(){
+ var name=$('jbSnippetName').value.trim()||'Snippet';
+ var code=$('jbSnippetCode').value.trim();
+ if(!code)return alert('Paste snippet code first');
+ getDB().then(function(d){
+  if(!d.snippets)d.snippets=[];
+  d.snippets.push({id:Date.now(),name:name,code:code,enabled:false,updated:Date.now()});
+  return saveDB(d);
+ }).then(function(){
+  $('jbSnippetName').value='';$('jbSnippetCode').value='';
+  loadSnippets();alert('✅ Snippet saved OFF. Enable after testing.');
+ }).catch(function(){alert('❌ Snippet save failed. Code may be too big for bin.');});
+}
+function importOldCode(){
+ getDB().then(function(d){
+  if(!d.customCode||!d.customCode.code)return alert('No old published code found');
+  if(!d.snippets)d.snippets=[];
+  if(d.snippets.some(function(s){return s.name===d.customCode.name;}))
+   return alert('Already imported: '+d.customCode.name);
+  d.snippets.push({id:Date.now(),name:d.customCode.name,code:d.customCode.code,
+   enabled:false,updated:Date.now()});
+  return saveDB(d).then(function(){
+   loadSnippets();
+   alert('Imported OFF. Enable it, then disable old CODE PASTE published code to avoid double run.');
+  });
+ }).catch(function(){alert('❌ Import failed');});
+}
+function loadSnippets(){
+ var el=$('jbSnippetList');if(!el)return;
+ getDB().then(function(d){
+  var list=d.snippets||[];
+  if(!list.length){el.innerHTML='No snippets yet.';return;}
+  el.innerHTML=list.map(function(s,i){
+   return '<div style="background:#0b0b16;border:1px solid #333;border-radius:10px;padding:10px;margin:8px 0">'+
+    '<b>'+esc(s.name)+'</b> '+(s.enabled?'✅ ON':'⏸️ OFF')+'<br>'+
+    '<button data-sn-toggle="'+i+'" style="background:#00c853;color:#fff;border:none;padding:8px 11px;border-radius:8px;margin:6px 6px 0 0;font-weight:bold">'+
+    (s.enabled?'DISABLE':'ENABLE')+'</button>'+
+    '<button data-sn-edit="'+i+'" style="background:#1565c0;color:#fff;border:none;padding:8px 11px;border-radius:8px;margin:6px 6px 0 0;font-weight:bold">EDIT</button>'+
+    '<button data-sn-del="'+i+'" style="background:#c62828;color:#fff;border:none;padding:8px 11px;border-radius:8px;margin-top:6px;font-weight:bold">DELETE</button></div>';
+  }).join('');
+  el.querySelectorAll('[data-sn-toggle]').forEach(function(b){
+   b.onclick=function(){getDB().then(function(dd){
+     dd.snippets[+b.dataset.snToggle].enabled=!dd.snippets[+b.dataset.snToggle].enabled;
+     return saveDB(dd);}).then(function(){loadSnippets();
+      alert('Snippet changed. Refresh app.');});};
+  });
+  el.querySelectorAll('[data-sn-edit]').forEach(function(b){
+   b.onclick=function(){var s=list[+b.dataset.snEdit];
+    $('jbSnippetName').value=s.name;$('jbSnippetCode').value=s.code;
+    alert('Loaded for editing. Save creates new copy, delete old after.');};
+  });
+  el.querySelectorAll('[data-sn-del]').forEach(function(b){
+   b.onclick=function(){if(!confirm('Delete snippet?'))return;
+    getDB().then(function(dd){dd.snippets.splice(+b.dataset.snDel,1);return saveDB(dd);})
+    .then(loadSnippets);};
+  });
+ }).catch(function(){el.innerHTML='❌ Snippets failed';});
+}
+new MutationObserver(function(){enhance($('jbCeoPanel'));})
+ .observe(document.body,{childList:true});
+enhance($('jbCeoPanel'));
+console.log('JB CEO step 6 loaded');
+})();
+</script>
+  
 </body>
 </html>
