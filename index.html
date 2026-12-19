@@ -1904,28 +1904,30 @@ console.log('JB CEO step 6 loaded');
 </script>
 
   <script>
-/* JB MAINTENANCE KILLER - CEO RESCUE */
+/* JB MAINTENANCE KILLER v2 - CEO SAFE */
 (function(){
 function killMaintenance(){
-  document.body.style.overflow='';
-  document.documentElement.style.overflow='';
   document.querySelectorAll('div,section').forEach(function(el){
-    var t=(el.innerText||'').toLowerCase();
-    if(t.indexOf('maintenance')>-1 && t.length<300){
-      var cs=getComputedStyle(el);
-      var r=el.getBoundingClientRect();
-      var fullScreen=r.width>=window.innerWidth*0.9 && r.height>=window.innerHeight*0.7;
-      if(cs.position==='fixed' || fullScreen){
-        el.remove();
-      }
+    if(el.querySelector('button,input,textarea,select'))return;
+    var t=(el.innerText||'').toLowerCase().trim();
+    if(t.indexOf('maintenance')===-1)return;
+    if(t.indexOf('back soon')===-1 && t.length>80)return;
+    var cs=getComputedStyle(el);
+    var r=el.getBoundingClientRect();
+    var fullScreen=r.width>=window.innerWidth*0.9 && r.height>=window.innerHeight*0.7;
+    if(cs.position==='fixed' && fullScreen){
+      el.remove();
+      document.body.style.overflow='';
+      document.documentElement.style.overflow='';
     }
   });
 }
 killMaintenance();
-setInterval(killMaintenance,500);
+setInterval(killMaintenance,800);
 document.addEventListener('DOMContentLoaded',killMaintenance);
 })();
 </script>
+  
   
 </body>
 </html>
