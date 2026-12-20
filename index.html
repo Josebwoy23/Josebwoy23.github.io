@@ -2083,13 +2083,12 @@ jbLoad(); setInterval(jbLoad,3000);
 </script>
 
 
-<!-- JB PLUS: STATUS + LIVE CHAT + DOWNLOAD POPUP -->
+<!-- JB PLUS STATUS ONLY -->
 <div id="jbStatusBar">
   <div class="jbStatusItem" id="jbMyStatus"><div id="jbMyCircle">+</div><span>My Status</span></div>
   <div id="jbStatusList"></div>
   <input type="file" id="jbStatusFile" accept="image/*" hidden>
 </div>
-
 <div id="jbStatusView" style="display:none">
   <div id="jbStatusDots"></div><div id="jbStatusUser"></div>
   <button id="jbStatusClose">✕</button><img id="jbStatusImg">
@@ -2100,31 +2099,8 @@ jbLoad(); setInterval(jbLoad,3000);
   </div>
 </div>
 
-<div id="jbChat" style="display:none">
-  <div id="jbChatHead">💬 JB LIVE CHAT <span id="jbLiveDot"></span></div>
-  <div id="jbMsgs"></div>
-  <div id="jbEmoji" style="display:none">😂 ❤️ 🔥 👏 😮 😢 🙏 🎶 ⚽ 🇺🇬 😍 👍</div>
-  <div id="jbRec" style="display:none">🔴 Recording <span id="jbRecTime">0:00</span> / 1:30</div>
-  <div id="jbBar">
-    <button id="jbEmojiBtn">😊</button>
-    <input id="jbInput" placeholder="Message" maxlength="300">
-    <button id="jbAttach">📎</button><button id="jbCam">📷</button>
-    <button id="jbSendMic">🎤</button>
-  </div>
-  <input type="file" id="jbFile" accept="image/*" hidden>
-  <input type="file" id="jbCamFile" accept="image/*" capture="environment" hidden>
-</div>
-<button id="jbChatFab">🔴 LIVE CHAT <span>Join</span></button>
-<button id="jbChatClose" style="display:none">✕ Close Chat</button>
-
-<div id="jbAppPop" style="display:none">
-  <button id="jbAppClose">✕</button><div id="jbAppIcon">JB</div>
-  <div id="jbAppText"><b>Get JB PLUS App 📱</b><span>Faster live, data saver, live chat, no browser wahala.</span></div>
-  <a id="jbAppBtn" href="https://www.mediafire.com/file/7ur77eo8am00a6z/JB_Plus_Version_2.apk/file" target="_blank">Download App</a>
-  <button id="jbWebBtn">Continue on Web</button>
-</div>
-
 <style>
+#jbChat,#jbChatFab,#jbChatClose{display:none!important}
 #jbStatusBar{display:flex;gap:14px;overflow-x:auto;padding:12px;margin:10px;border-radius:24px;background:rgba(255,255,255,.10);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);color:#fff}
 #jbStatusList{display:flex;gap:14px}
 .jbStatusItem{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;max-width:64px;text-align:center;cursor:pointer;flex:none;color:#fff}
@@ -2142,68 +2118,19 @@ jbLoad(); setInterval(jbLoad,3000);
 #jbStatusActions{position:absolute;left:14px;right:14px;bottom:22px;z-index:3;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 #jbStatusLike{border:0;border-radius:24px;background:rgba(255,255,255,.18);color:#fff;font-weight:800;padding:12px 16px}
 #jbStatusViews{background:rgba(0,0,0,.5);border-radius:16px;padding:9px 12px;font-size:13px;max-width:58%}
-#jbChatFab{position:fixed;right:16px;bottom:22px;z-index:99997;border:0;border-radius:30px;background:#00c853;color:#fff;font-weight:800;padding:14px 18px;box-shadow:0 10px 30px rgba(0,0,0,.45);animation:jbPulse 1.6s infinite}
-@keyframes jbPulse{50%{transform:scale(1.06)}}
-#jbChatClose{position:fixed;right:16px;top:16px;z-index:100000;border:0;border-radius:20px;background:#e53935;color:#fff;font-weight:800;padding:10px 14px}
-#jbChat{position:fixed;left:10px;right:10px;bottom:14px;top:64px;z-index:99999;flex-direction:column;background:rgba(8,20,12,.96);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.2);border-radius:26px;padding:12px;color:#fff}
-#jbChatHead{font-weight:800;margin-bottom:8px}
-#jbLiveDot{display:inline-block;width:9px;height:9px;background:red;border-radius:50%}
-#jbMsgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-.jbMsg{max-width:82%;background:rgba(255,255,255,.13);padding:8px 10px;border-radius:16px;align-self:flex-start}
-.jbMine{align-self:flex-end;background:#075e2a}
-.jbName{font-size:12px;color:#4dff88;font-weight:700;display:flex;gap:6px;align-items:center}
-.jbName img{width:22px;height:22px;border-radius:50%;object-fit:cover}
-.jbMsg img.chatPic{max-width:220px;width:100%;border-radius:12px;margin-top:5px}
-.jbMsg audio{width:220px;margin-top:5px}
-#jbBar{display:flex;align-items:center;gap:6px;background:#fff;border-radius:30px;padding:5px 6px 5px 10px;margin-top:8px}
-#jbBar button{border:0;background:none;font-size:21px}
-#jbInput{flex:1;border:0;outline:0;font-size:16px;min-width:50px}
-#jbSendMic{background:#00a651!important;color:#fff;width:44px;height:44px;border-radius:50%;flex:none}
-#jbEmoji{font-size:24px;padding:8px;letter-spacing:6px}
-#jbRec{color:#ff5b5b;font-weight:700;padding:6px}
-#jbAppPop{position:fixed;left:12px;right:12px;bottom:86px;z-index:99996;background:rgba(10,25,15,.94);border:1px solid rgba(77,255,136,.45);border-radius:26px;padding:14px;color:#fff;flex-wrap:wrap;gap:10px;align-items:center;font-family:sans-serif}
-#jbAppClose{position:absolute;top:8px;right:12px;background:none;border:0;color:#fff;font-size:18px}
-#jbAppIcon{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#00c853,#2979ff);display:flex;align-items:center;justify-content:center;font-weight:900}
-#jbAppText{flex:1;min-width:170px;display:flex;flex-direction:column;gap:3px}
-#jbAppText span{font-size:13px;opacity:.85}
-#jbAppBtn{width:100%;text-align:center;background:#00c853;color:#fff;text-decoration:none;font-weight:800;padding:13px;border-radius:16px}
-#jbWebBtn{width:100%;background:none;border:0;color:#fff;opacity:.85}
 </style>
 
 <script>
 const JB_BIN="6b279e861b791d55a1005859";
 const JB_KEY="$2a$10$xsTeXJVjZK0w4E7g6afW8OB4QlwS6Yt5YNv2euZ4mYhQobTNAOyV6";
 const JB_CLOUD="rxrwzl9w",JB_PRESET="Jbchat",JB_DAY=86400000;
-let jbMessages=[],jbStatuses=[],jbLast="",jbRecorder,jbChunks=[],jbTimer,jbSec=0,jbViewList=[],jbViewIndex=0,jbViewTimer;
+let jbStatuses=[],jbViewList=[],jbViewIndex=0,jbViewTimer;
 const $=id=>document.getElementById(id);
 const jbUser=()=>({name:localStorage.getItem("jb_name")||localStorage.getItem("name")||localStorage.getItem("username")||"JB Fan",pic:localStorage.getItem("jb_pic")||localStorage.getItem("profilePic")||localStorage.getItem("avatar")||""});
 async function jbRecord(){const r=await fetch(`https://api.jsonbin.io/v3/b/${JB_BIN}/latest`,{headers:{"X-Access-Key":JB_KEY}});return (await r.json()).record||{};}
 async function jbPut(rec){await fetch(`https://api.jsonbin.io/v3/b/${JB_BIN}`,{method:"PUT",headers:{"Content-Type":"application/json","X-Access-Key":JB_KEY},body:JSON.stringify(rec)});}
-async function jbUpload(file,type){const f=new FormData();f.append("file",file);f.append("upload_preset",JB_PRESET);f.append("folder","jb-live-chat");const r=await fetch(`https://api.cloudinary.com/v1_1/${JB_CLOUD}/${type==="voice"?"video":"image"}/upload`,{method:"POST",body:f});return (await r.json()).secure_url;}
-
-/* CHAT */
-async function jbLoad(){try{const rec=await jbRecord();jbMessages=rec.messages||[];jbStatuses=(rec.statuses||[]).filter(s=>Date.now()-s.time<JB_DAY);const s=JSON.stringify(jbMessages.slice(-1));if(s!==jbLast){jbLast=s;jbRender();}jbStatusRender();}catch(e){}}
-function jbRender(){$("jbMsgs").innerHTML=jbMessages.map(m=>`<div class="jbMsg ${m.name===jbUser().name?'jbMine':''}"><div class="jbName">${m.pic?`<img src="${m.pic}">`:''}${m.name}</div>${m.type==="image"?`<img class="chatPic" src="${m.file}">`:''}${m.type==="voice"?`<audio controls src="${m.file}"></audio>`:''}${m.message?`<div>${m.message.replace(/</g,"&lt;")}</div>`:''}</div>`).join("");$("jbMsgs").scrollTop=$("jbMsgs").scrollHeight;}
-async function jbSave(msg){const rec=await jbRecord();jbMessages=rec.messages||[];jbStatuses=(rec.statuses||[]).filter(s=>Date.now()-s.time<JB_DAY);jbMessages.push({...jbUser(),...msg,time:Date.now()});jbMessages=jbMessages.slice(-100);await jbPut({messages:jbMessages,statuses:jbStatuses});jbLast="";jbLoad();}
-$("jbChatFab").onclick=()=>{$("jbChat").style.display="flex";$("jbChatFab").style.display="none";$("jbChatClose").style.display="block";jbLoad();};
-$("jbChatClose").onclick=()=>{$("jbChat").style.display="none";$("jbChatFab").style.display="block";$("jbChatClose").style.display="none";};
-$("jbInput").oninput=e=>$("jbSendMic").textContent=e.target.value.trim()?"➤":"🎤";
-$("jbInput").onkeydown=e=>{if(e.key==="Enter")$("jbSendMic").click();};
-$("jbEmojiBtn").onclick=()=>$("jbEmoji").style.display=$("jbEmoji").style.display==="none"?"block":"none";
-$("jbEmoji").onclick=e=>{const t=e.target.textContent.trim();if(t){$("jbInput").value+=t.split(" ")[0];$("jbInput").dispatchEvent(new Event("input"));}};
-$("jbAttach").onclick=()=>$("jbFile").click();
-$("jbCam").onclick=()=>$("jbCamFile").click();
-const jbSendPic=async e=>{const file=e.target.files[0];if(!file)return;$("jbInput").placeholder="Sending pic...";await jbSave({type:"image",file:await jbUpload(file,"image"),message:""});$("jbInput").placeholder="Message";e.target.value="";};
-$("jbFile").onchange=jbSendPic;$("jbCamFile").onchange=jbSendPic;
-$("jbSendMic").onclick=async()=>{const txt=$("jbInput").value.trim();if(!txt)return;$("jbInput").value="";$("jbSendMic").textContent="🎤";await jbSave({type:"text",message:txt,file:""});};
-async function jbStartRec(){if($("jbInput").value.trim())return;const stream=await navigator.mediaDevices.getUserMedia({audio:true});jbChunks=[];jbSec=0;jbRecorder=new MediaRecorder(stream);jbRecorder.ondataavailable=e=>jbChunks.push(e.data);jbRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(jbTimer);$("jbRec").style.display="none";if(jbSec<1)return;$("jbInput").placeholder="Sending voice...";await jbSave({type:"voice",file:await jbUpload(new Blob(jbChunks,{type:jbRecorder.mimeType}),"voice"),message:""});$("jbInput").placeholder="Message";};jbRecorder.start();$("jbRec").style.display="block";jbTimer=setInterval(()=>{jbSec++;$("jbRecTime").textContent=Math.floor(jbSec/60)+":"+String(jbSec%60).padStart(2,"0");if(jbSec>=90)jbRecorder.stop();},1000);}
-const jbStopRec=()=>{if(jbRecorder&&jbRecorder.state==="recording")jbRecorder.stop();};
-$("jbSendMic").addEventListener("touchstart",jbStartRec);
-$("jbSendMic").addEventListener("touchend",jbStopRec);
-$("jbSendMic").addEventListener("mousedown",jbStartRec);
-$("jbSendMic").addEventListener("mouseup",jbStopRec);
-
-/* STATUS: 4 per user, 24hrs, views + likes */
+async function jbUpload(file){const f=new FormData();f.append("file",file);f.append("upload_preset",JB_PRESET);f.append("folder","jb-status");const r=await fetch(`https://api.cloudinary.com/v1_1/${JB_CLOUD}/image/upload`,{method:"POST",body:f});return (await r.json()).secure_url;}
+async function jbLoad(){try{const rec=await jbRecord();jbStatuses=(rec.statuses||[]).filter(s=>Date.now()-s.time<JB_DAY);jbStatusRender();}catch(e){}}
 function jbStatusRender(){
   const by={};jbStatuses.forEach(s=>{(by[s.name]=by[s.name]||[]).push(s);});
   window.jbByUser=by;
@@ -2213,7 +2140,7 @@ $("jbMyStatus").onclick=()=>$("jbStatusFile").click();
 $("jbStatusFile").onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   document.querySelector("#jbMyStatus span").textContent="Posting...";
-  const url=await jbUpload(file,"image"),rec=await jbRecord(),me=jbUser();
+  const url=await jbUpload(file),rec=await jbRecord(),me=jbUser();
   let st=(rec.statuses||[]).filter(s=>Date.now()-s.time<JB_DAY);
   st.push({name:me.name,pic:me.pic,img:url,time:Date.now(),views:[],likes:[]});
   st=st.filter(s=>s.name!==me.name).concat(st.filter(s=>s.name===me.name).slice(-4));
@@ -2250,8 +2177,6 @@ $("jbStatusClose").onclick=jbCloseStatus;
 $("jbStatusNext").onclick=()=>{jbViewIndex++;jbViewIndex<jbViewList.length?jbShowStatus():jbCloseStatus();};
 $("jbStatusPrev").onclick=()=>{if(jbViewIndex>0)jbViewIndex--;jbShowStatus();};
 $("jbStatusLike").onclick=()=>{const me=jbUser().name;jbUpdateStatus(t=>{t.likes=t.likes||[];t.likes=t.likes.includes(me)?t.likes.filter(n=>n!==me):[...t.likes,me];});};
-
-/* Place status above Tv card */
 (function(){
   const els=[...document.querySelectorAll("div,section")].filter(el=>(el.innerText||"").toUpperCase().includes("MERRY X-MASS"));
   els.sort((a,b)=>(a.innerText||"").length-(b.innerText||"").length);
@@ -2259,23 +2184,8 @@ $("jbStatusLike").onclick=()=>{const me=jbUser().name;jbUpdateStatus(t=>{t.likes
   for(let i=0;i<5;i++){const r=tv.getBoundingClientRect();if(r.width>innerWidth*.75&&r.height>90)break;if(!tv.parentElement)break;tv=tv.parentElement;}
   tv.parentNode.insertBefore($("jbStatusBar"),tv);
 })();
-
-/* DOWNLOAD POPUP: Android web only */
-(function(){
-  const android=/Android/i.test(navigator.userAgent);
-  const app=matchMedia("(display-mode: standalone)").matches;
-  if(!android||app||Date.now()<(+localStorage.getItem("jb_app_pop_hide")||0))return;
-  setTimeout(()=>$("jbAppPop").style.display="flex",9000);
-  const hide=d=>{localStorage.setItem("jb_app_pop_hide",Date.now()+d*86400000);$("jbAppPop").style.display="none";};
-  $("jbWebBtn").onclick=()=>hide(3);
-  $("jbAppClose").onclick=()=>hide(7);
-  $("jbAppBtn").onclick=()=>hide(30);
-})();
-
-jbLoad();setInterval(jbLoad,4000);
+jbLoad();setInterval(jbLoad,15000);
 </script>
- 
-
 
 
 
