@@ -2187,7 +2187,33 @@ $("jbStatusLike").onclick=()=>{const me=jbUser().name;jbUpdateStatus(t=>{t.likes
 jbLoad();setInterval(jbLoad,15000);
 </script>
 
-
+<script>
+(async function jbFixName(){
+  const JB_USERS_BIN="6b26751226847e55ce647456";
+  let myId="";
+  const scan=store=>{
+    for(let i=0;i<store.length;i++){
+      const v=store.getItem(store.key(i))||"";
+      const m=v.match(/jb-\d+-[a-z0-9]+/i);
+      if(m) return m[0];
+    }
+    return "";
+  };
+  myId=scan(localStorage)||scan(sessionStorage);
+  if(!myId){console.log("JB ID not found on phone");return;}
+  try{
+    const r=await fetch(`https://api.jsonbin.io/v3/b/${JB_USERS_BIN}/latest`,{headers:{"X-Access-Key":JB_KEY}});
+    const d=await r.json();
+    const user=(d.record.users||[]).find(u=>u.id===myId);
+    if(user){
+      localStorage.setItem("jb_name",user.name);
+      localStorage.setItem("jb_pic",user.pic||"");
+      console.log("JB user found:",user.name);
+      if(typeof jbLoad==="function") jbLoad();
+    }
+  }catch(e){console.log(e);}
+})();
+</script>
 
 
 
