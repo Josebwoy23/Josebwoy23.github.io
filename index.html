@@ -2109,7 +2109,75 @@ jbLoad(); setInterval(jbLoad,3000);
 
 
 
+<nav id="jbNav">
+  <button data-page="home" class="active"><span>🏠</span>Home</button>
+  <button data-page="tv"><span>📺</span>TV</button>
+  <button data-page="radio"><span>📻</span>Radio</button>
+  <button data-page="chat"><span>💬</span>Chat</button>
+</nav>
+<div id="jbPageTv" class="jbPage" style="display:none"></div>
+<div id="jbPageRadio" class="jbPage" style="display:none"></div>
+<div id="jbPageChat" class="jbPage" style="display:none"></div>
 
+<style>
+#jbNav{position:fixed;left:12px;right:12px;bottom:12px;z-index:99998;display:flex;justify-content:space-around;padding:10px 6px;border-radius:28px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 35px rgba(0,0,0,.35)}
+#jbNav button{background:none;border:0;color:#fff;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 14px;border-radius:20px}
+#jbNav button span{font-size:21px}
+#jbNav button.active{background:rgba(0,200,83,.9)}
+body{padding-bottom:100px!important}
+.jbPage{padding-top:10px}
+</style>
+
+<script>
+(function(){
+  function findCard(words){
+    const all=[...document.querySelectorAll("div,section,article")];
+    let hits=all.filter(el=>{
+      const t=(el.innerText||"").toUpperCase();
+      return words.some(w=>t.includes(w)) && el.id!=="jbNav" && !el.classList.contains("jbPage");
+    });
+    hits.sort((a,b)=>(a.innerText||"").length-(b.innerText||"").length);
+    let el=hits[0];
+    if(!el) return null;
+    for(let i=0;i<4;i++){
+      const p=el.parentElement;
+      if(!p || p===document.body) break;
+      const pt=(p.innerText||"").toUpperCase();
+      if(pt.includes("NEXT BIG THING") && pt.includes("JB PLUS TV") && pt.includes("JB PLUS RADIO")) break;
+      el=p;
+      if(el.querySelector("iframe,video,audio")) break;
+    }
+    return el;
+  }
+
+  function setup(){
+    const tv=findCard(["JB PLUS TV"]);
+    const radio=findCard(["JB PLUS RADIO"]);
+    const chat=document.getElementById("jbChat");
+    if(tv && tv.id!=="jbPageTv") document.getElementById("jbPageTv").appendChild(tv);
+    if(radio && radio!==tv) document.getElementById("jbPageRadio").appendChild(radio);
+    if(chat) document.getElementById("jbPageChat").appendChild(chat);
+  }
+
+  const homeEls=()=>[...document.body.children].filter(el=>!["jbNav","jbPageTv","jbPageRadio","jbPageChat","jbAppPop"].includes(el.id) && el.tagName!=="SCRIPT" && el.tagName!=="STYLE");
+
+  function show(page){
+    setup();
+    document.querySelectorAll(".jbPage").forEach(p=>p.style.display="none");
+    homeEls().forEach(el=>el.style.display = page==="home" ? "" : "none");
+    if(page!=="home"){
+      const box=document.getElementById("jbPage"+page.charAt(0).toUpperCase()+page.slice(1));
+      if(box) box.style.display="block";
+    }
+    document.querySelectorAll("#jbNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+    window.scrollTo(0,0);
+  }
+
+  document.querySelectorAll("#jbNav button").forEach(b=>b.onclick=()=>show(b.dataset.page));
+  setTimeout(()=>show("home"),600);
+  setTimeout(setup,2000);
+})();
+</script>
 
 
 
