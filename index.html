@@ -2217,126 +2217,120 @@ jbLoad();setInterval(jbLoad,15000);
 
 
 
-<!-- JB REMOTE LOADER v3 -->
+
+
+
+<!-- JB REMOTE LOADER v4 MULTI - GAL TAP -->
 <div id="jbRemote"></div>
 
-<div id="jbAdmin" style="display:none;position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.94);color:#fff;padding:18px;overflow:auto;font-family:sans-serif">
+<div id="jbAdmin" style="display:none;position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.96);color:#fff;padding:18px;overflow:auto;font-family:sans-serif">
   <h3>🚀 JB Remote Admin</h3>
   <label>Announcement</label>
-  <textarea id="jbAdminAnn" placeholder="Example: JB Live Friday 8PM 🔥" style="width:100%;height:60px;border-radius:12px;padding:10px;margin:6px 0 14px"></textarea>
-  <label>Feature Code (HTML/CSS/JS)</label>
-  <textarea id="jbAdminCode" placeholder="Paste feature code here" style="width:100%;height:42vh;border-radius:12px;padding:10px;margin:6px 0;font-family:monospace"></textarea>
-  <button id="jbAdminSave" style="width:100%;padding:15px;border:0;border-radius:14px;background:#00e676;font-weight:900;margin-top:10px">SAVE & PUSH TO ALL USERS</button>
-  <button id="jbAdminOff" style="width:100%;padding:15px;border:0;border-radius:14px;background:#ff2d55;color:#fff;font-weight:900;margin-top:10px">TURN OFF REMOTE FEATURE</button>
+  <textarea id="jbAdminAnn" placeholder="Example: JB Live Friday 8PM 🔥" style="width:100%;height:55px;border-radius:12px;padding:10px;margin:6px 0 14px"></textarea>
+  <div id="jbSlots"></div>
+  <button id="jbAddSlot" style="width:100%;padding:14px;border:2px dashed #00e676;border-radius:14px;background:transparent;color:#00e676;font-weight:900;margin-top:10px">➕ ADD NEW FEATURE SLOT</button>
+  <button id="jbAdminSave" style="width:100%;padding:15px;border:0;border-radius:14px;background:#00e676;font-weight:900;margin-top:12px">SAVE & PUSH TO ALL USERS</button>
   <button onclick="document.getElementById('jbAdmin').style.display='none'" style="width:100%;padding:15px;border:0;border-radius:14px;margin-top:10px;font-weight:800">CLOSE</button>
 </div>
 
 <script>
 const JB_REMOTE_BIN="6b2870bb26847e55ce673de8";
-const JB_ADMIN_PASS="jb256admin"; // CHANGE THIS
-let jbRemoteData={remoteCode:"",announcement:"",features:{}};
+const JB_ADMIN_PASS="jb256admin";
+let jbRemoteData={announcement:"",slots:[]};
 
 function jbPlaceRemote(){
   const box=document.getElementById("jbRemote");
-  const hits=[...document.querySelectorAll("*")].filter(el=>
-    (el.textContent||"").trim().toUpperCase()==="NEXT BIG THING"
-  ).sort((a,b)=>a.children.length-b.children.length);
+  const hits=[...document.querySelectorAll("*")].filter(el=>(el.textContent||"").trim().toUpperCase()==="NEXT BIG THING");
   if(!hits.length)return;
   const card=hits[0].closest("div,section")||hits[0];
-  if(card.nextSibling!==box) card.parentNode.insertBefore(box,card.nextSibling);
+  if(card.nextSibling!==box)card.parentNode.insertBefore(box,card.nextSibling);
 }
 
 async function jbRemoteLoad(){
   try{
-    const r=await fetch(`https://api.jsonbin.io/v3/b/${JB_REMOTE_BIN}/latest`,{
-      headers:{"X-Access-Key":JB_KEY}
-    });
-    jbRemoteData=(await r.json()).record||jbRemoteData;
-    const box=document.getElementById("jbRemote");
-    box.innerHTML="";
+    const r=await fetch(`https://api.jsonbin.io/v3/b/${JB_REMOTE_BIN}/latest`,{headers:{"X-Access-Key":JB_KEY}});
+    const rec=(await r.json()).record||{};
+    jbRemoteData={announcement:rec.announcement||"",slots:rec.slots||[]};
+    if(!jbRemoteData.slots.length&&rec.remoteCode)
+      jbRemoteData.slots=[{name:"Feature 1",code:rec.remoteCode,on:true}];
+    const box=document.getElementById("jbRemote");box.innerHTML="";
     if(jbRemoteData.announcement){
-      const a=document.createElement("div");
-      a.textContent=jbRemoteData.announcement;
+      const a=document.createElement("div");a.textContent=jbRemoteData.announcement;
       a.style.cssText="margin:12px;padding:13px;border-radius:18px;background:rgba(0,230,118,.18);border:1px solid rgba(0,230,118,.55);color:#fff;font-weight:800;text-align:center";
       box.appendChild(a);
     }
-    if(jbRemoteData.remoteCode){
-      const wrap=document.createElement("div");
-      wrap.innerHTML=jbRemoteData.remoteCode;
-      box.appendChild(wrap);
+    jbRemoteData.slots.filter(s=>s.on&&s.code).forEach(s=>{
+      const wrap=document.createElement("div");wrap.innerHTML=s.code;box.appendChild(wrap);
       wrap.querySelectorAll("script").forEach(old=>{
-        const s=document.createElement("script");
-        s.textContent=old.textContent;
-        old.replaceWith(s);
+        const sc=document.createElement("script");sc.textContent=old.textContent;old.replaceWith(sc);
       });
-    }
+    });
     jbPlaceRemote();
   }catch(e){console.log("JB Remote",e);}
 }
 
-async function jbRemoteSave(){
-  const r=await fetch(`https://api.jsonbin.io/v3/b/${JB_REMOTE_BIN}`,{
-    method:"PUT",
-    headers:{"Content-Type":"application/json","X-Access-Key":JB_KEY},
-    body:JSON.stringify(jbRemoteData)
+function jbRenderSlots(){
+  const c=document.getElementById("jbSlots");c.innerHTML="";
+  jbRemoteData.slots.forEach((s,i)=>{
+    const d=document.createElement("div");
+    d.style.cssText="border:1px solid #333;border-radius:16px;padding:12px;margin-top:12px";
+    d.innerHTML=`
+      <input class="jbSlotName" style="width:100%;padding:10px;border-radius:10px;margin-bottom:8px;font-weight:800">
+      <textarea class="jbSlotCode" placeholder="Paste feature code here" style="width:100%;height:150px;border-radius:12px;padding:10px;font-family:monospace"></textarea>
+      <label style="display:block;margin:10px 0"><input type="checkbox" class="jbSlotOn" ${s.on?"checked":""}> Feature ON</label>
+      <button class="jbSlotDel" style="width:100%;padding:11px;border:0;border-radius:12px;background:#ff2d55;color:#fff;font-weight:900">🗑 DELETE THIS FEATURE</button>`;
+    d.querySelector(".jbSlotName").value=s.name||("Feature "+(i+1));
+    d.querySelector(".jbSlotCode").value=s.code||"";
+    d.querySelector(".jbSlotDel").onclick=()=>{jbCollectSlots();jbRemoteData.slots.splice(i,1);jbRenderSlots();};
+    c.appendChild(d);
   });
-  if(!r.ok)throw new Error("Save failed");
 }
 
-function jbOpenRemoteAdmin(){
-  if(prompt("JB Admin Password")!==JB_ADMIN_PASS)return alert("Wrong password");
-  document.getElementById("jbAdminAnn").value=jbRemoteData.announcement||"";
-  document.getElementById("jbAdminCode").value=jbRemoteData.remoteCode||"";
-  document.getElementById("jbAdmin").style.display="block";
+function jbCollectSlots(){
+  jbRemoteData.slots=[...document.querySelectorAll("#jbSlots > div")].map(d=>({
+    name:d.querySelector(".jbSlotName").value.trim(),
+    code:d.querySelector(".jbSlotCode").value,
+    on:d.querySelector(".jbSlotOn").checked
+  }));
 }
+
+document.getElementById("jbAddSlot").onclick=()=>{
+  jbCollectSlots();
+  jbRemoteData.slots.push({name:"New Feature",code:"",on:true});
+  jbRenderSlots();
+};
 
 document.getElementById("jbAdminSave").onclick=async()=>{
-  try{
-    jbRemoteData.announcement=document.getElementById("jbAdminAnn").value.trim();
-    jbRemoteData.remoteCode=document.getElementById("jbAdminCode").value;
-    await jbRemoteSave();
-    alert("✅ Pushed to all users");
-    document.getElementById("jbAdmin").style.display="none";
-    jbRemoteLoad();
-  }catch(e){alert("❌ Save failed");}
+  jbCollectSlots();
+  jbRemoteData.announcement=document.getElementById("jbAdminAnn").value.trim();
+  const r=await fetch(`https://api.jsonbin.io/v3/b/${JB_REMOTE_BIN}`,{
+    method:"PUT",headers:{"Content-Type":"application/json","X-Access-Key":JB_KEY},
+    body:JSON.stringify(jbRemoteData)
+  });
+  alert(r.ok?"✅ Pushed to all users":"❌ Save failed");
+  if(r.ok){document.getElementById("jbAdmin").style.display="none";jbRemoteLoad();}
 };
 
-document.getElementById("jbAdminOff").onclick=async()=>{
-  try{
-    jbRemoteData.remoteCode="";jbRemoteData.announcement="";
-    await jbRemoteSave();
-    alert("Remote feature OFF");
-    document.getElementById("jbAdmin").style.display="none";
-    jbRemoteLoad();
-  }catch(e){alert("❌ Failed");}
-};
-
-// Tap JOSEBWOY Host card 5 times
-let jbHostTaps=0,jbHostTimer;
+// Tap GAL~LAIANA Co-Host card 5 times
+let jbGalTaps=0,jbGalTimer;
 document.addEventListener("click",e=>{
-  const card=e.target.closest("div");
-  if(!card)return;
+  const card=e.target.closest("div");if(!card)return;
   const txt=(card.textContent||"").toUpperCase();
-  // Card must contain JOSEBWOY + Host, but not whole page section
-  if(!txt.includes("JOSEBWOY")||!txt.includes("HOST")||txt.length>120)return;
-
-  jbHostTaps++;
-  clearTimeout(jbHostTimer);
-  jbHostTimer=setTimeout(()=>jbHostTaps=0,3000);
-
-  if(jbHostTaps>=5){
-    jbHostTaps=0;
-    jbOpenRemoteAdmin();
+  if(!txt.includes("LAIANA")||!txt.includes("CO-HOST")||txt.length>120)return;
+  jbGalTaps++;clearTimeout(jbGalTimer);
+  jbGalTimer=setTimeout(()=>jbGalTaps=0,3000);
+  if(jbGalTaps>=5){
+    jbGalTaps=0;
+    if(prompt("JB Admin Password")!==JB_ADMIN_PASS)return alert("Wrong password");
+    document.getElementById("jbAdminAnn").value=jbRemoteData.announcement||"";
+    jbRenderSlots();
+    document.getElementById("jbAdmin").style.display="block";
   }
 });
 
-jbPlaceRemote();
-jbRemoteLoad();
+jbPlaceRemote();jbRemoteLoad();
 setInterval(jbRemoteLoad,30000);
 </script>
-
-
-
 
 
 
