@@ -2217,6 +2217,169 @@ jbLoad();setInterval(jbLoad,15000);
 
 
 
+<!-- JB REMOTE LOADER + CEO PANEL -->
+<div id="jbRemote"></div>
+
+<div id="jbAdmin" style="display:none;position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.94);color:#fff;padding:18px;overflow:auto;font-family:sans-serif">
+  <h3>🚀 JB Remote Admin</h3>
+  <label>Announcement</label>
+  <textarea id="jbAdminAnn" placeholder="Example: JB Live Friday 8PM 🔥" style="width:100%;height:60px;border-radius:12px;padding:10px;margin:6px 0 14px"></textarea>
+  <label>Feature Code (HTML/CSS/JS)</label>
+  <textarea id="jbAdminCode" placeholder="Paste feature code here" style="width:100%;height:42vh;border-radius:12px;padding:10px;margin:6px 0;font-family:monospace"></textarea>
+  <button id="jbAdminSave" style="width:100%;padding:15px;border:0;border-radius:14px;background:#00e676;font-weight:900;margin-top:10px">SAVE & PUSH TO ALL USERS</button>
+  <button id="jbAdminOff" style="width:100%;padding:15px;border:0;border-radius:14px;background:#ff2d55;color:#fff;font-weight:900;margin-top:10px">TURN OFF REMOTE FEATURE</button>
+  <button onclick="document.getElementById('jbAdmin').style.display='none'" style="width:100%;padding:15px;border:0;border-radius:14px;margin-top:10px;font-weight:800">CLOSE</button>
+</div>
+
+<script>
+const JB_REMOTE_BIN="6b2870bb26847e55ce673de8";
+const JB_ADMIN_PASS="jb256admin"; // CHANGE THIS
+let jbRemoteData={remoteCode:"",announcement:"",features:{}};
+
+async function jbRemoteLoad(){
+  try{
+    const r=await fetch(`https://api.jsonbin.io/v3/b/${JB_REMOTE_BIN}/latest`,{
+      headers:{"X-Access-Key":JB_KEY}
+    });
+    jbRemoteData=(await r.json()).record||jbRemoteData;
+
+    const box=document.getElementById("jbRemote");
+    box.innerHTML="";
+
+    if(jbRemoteData.announcement){
+      const a=document.createElement("div");
+      a.textContent=jbRemoteData.announcement;
+      a.style.cssText="margin:10px;padding:13px;border-radius:18px;background:rgba(0,230,118,.18);border:1px solid rgba(0,230,118,.55);color:#fff;font-weight:800;text-align:center";
+      box.appendChild(a);
+    }
+
+    if(jbRemoteData.remoteCode){
+      const wrap=document.createElement("div");
+      wrap.innerHTML=jbRemoteData.remoteCode;
+      box.appendChild(wrap);
+      wrap.querySelectorAll("script").forEach(old=>{
+        const s=document.createElement("script");
+        s.textContent=old.textContent;
+        old.replaceWith(s);
+      });
+    }
+
+    const bar=document.getElementById("jbStatusBar");
+    if(bar) bar.parentNode.insertBefore(box,bar.nextSibling);
+  }catch(e){console.log("JB Remote error",e);}
+}
+
+async function jbRemoteSave(){
+  const r=await fetch(`https://api.jsonbin.io/v3/b/${JB_REMOTE_BIN}`,{
+    method:"PUT",
+    headers:{"Content-Type":"application/json","X-Access-Key":JB_KEY},
+    body:JSON.stringify(jbRemoteData)
+  });
+  if(!r.ok) throw new Error("Save failed");
+}
+
+function jbOpenRemoteAdmin(){
+  if(prompt("JB Admin Password")!==JB_ADMIN_PASS)return alert("Wrong password");
+  document.getElementById("jbAdminAnn").value=jbRemoteData.announcement||"";
+  document.getElementById("jbAdminCode").value=jbRemoteData.remoteCode||"";
+  document.getElementById("jbAdmin").style.display="block";
+}
+
+document.getElementById("jbAdminSave").onclick=async()=>{
+  try{
+    jbRemoteData.announcement=document.getElementById("jbAdminAnn").value.trim();
+    jbRemoteData.remoteCode=document.getElementById("jbAdminCode").value;
+    await jbRemoteSave();
+    alert("✅ Pushed to all users");
+    document.getElementById("jbAdmin").style.display="none";
+    jbRemoteLoad();
+  }catch(e){alert("❌ Save failed, check internet");}
+};
+
+document.getElementById("jbAdminOff").onclick=async()=>{
+  try{
+    jbRemoteData.remoteCode="";
+    jbRemoteData.announcement="";
+    await jbRemoteSave();
+    alert("Remote feature OFF");
+    document.getElementById("jbAdmin").style.display="none";
+    jbRemoteLoad();
+  }catch(e){alert("❌ Failed");}
+};
+
+// Add button inside CEO Panel
+function jbAddRemoteToCEO(){
+  if(document.getElementById("jbRemoteBtn"))return;
+  const all=[...document.querySelectorAll("div,section,h1,h2,h3")];
+  const ceo=all.find(el=>
+    /ceo panel/i.test(el.textContent||"") &&
+    el.children.length>0 && el.children.length<40 &&
+    el.offsetParent!==null
+  );
+  if(!ceo)return;
+
+  const btn=document.createElement("button");
+  btn.id="jbRemoteBtn";
+  btn.textContent="🚀 Remote Features / Announcements";
+  btn.style.cssText="width:100%;padding:15px;margin:12px 0;border:0;border-radius:16px;background:linear-gradient(135deg,#7b2ff7,#00e676);color:#fff;font-weight:900;font-size:15px";
+  btn.onclick=jbOpenRemoteAdmin;
+  ceo.appendChild(btn);
+}
+
+new MutationObserver(jbAddRemoteToCEO)
+  .observe(document.body,{childList:true,subtree:true});
+
+jbAddRemoteToCEO();
+jbRemoteLoad();
+setInterval(jbRemoteLoad,30000);
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
 
   
 </body>
