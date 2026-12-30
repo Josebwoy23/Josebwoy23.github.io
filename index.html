@@ -2270,7 +2270,38 @@ setInterval(jbRemoteLoad,30000);
 
 
 
+<!-- JB RESCUE V2 -->
+<style>
+  #jbMenuPage{display:none !important}
+  body.jbMenuOpen #jbMenuPage{display:block !important}
+</style>
+<div id="jbRescueBanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:red;color:#fff;text-align:center;padding:8px;font-weight:bold">
+  JB RESCUE ON
+</div>
+<script>
+(function(){
+  document.body.classList.remove("jbMenuOpen");
+  setTimeout(() => document.getElementById("jbRescueBanner")?.remove(), 3000);
 
+  document.addEventListener("click", function(e){
+    if(e.clientY < window.innerHeight - 120) return;
+    let el = e.target, txt = "";
+    for(let i = 0; i < 4 && el; i++){
+      txt += " " + (el.textContent || "");
+      el = el.parentElement;
+    }
+    if(txt.includes("Menu")){
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      document.body.classList.add("jbMenuOpen");
+      if(window.jbShowMenu) window.jbShowMenu();
+    } else if(txt.includes("Home") || txt.includes("Episodes") ||
+              txt.includes("For You") || txt.includes("Inbox")){
+      document.body.classList.remove("jbMenuOpen");
+    }
+  }, true);
+})();
+</script>
+<!-- END JB RESCUE V2 -->
 
 
 
