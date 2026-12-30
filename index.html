@@ -2205,31 +2205,49 @@ setInterval(jbRemoteLoad,30000);
 
 
 
-
-
-<!-- JB RESCUE V3 REMOVE MENU -->
+<!-- JB TAP MENU 5 TIMES HIDE 3 MINUTES -->
 <script>
 (function(){
-  function killMenu(){
-    document.querySelectorAll("#jbMenuPage").forEach(el => el.remove());
-    document.body.classList.remove("jbMenuOpen");
-  }
-  killMenu();
-  const killer = setInterval(killMenu, 100);
-  setTimeout(() => clearInterval(killer), 5000);
+  let taps = 0;
+  let lastTap = 0;
+  let hiddenEl = null;
 
   document.addEventListener("click", function(e){
-    if(e.clientY < window.innerHeight - 120) return;
-    let el = e.target, txt = "";
-    for(let i = 0; i < 4 && el; i++){
-      txt += " " + (el.textContent || "");
+    const txt = (e.target.textContent || "").trim();
+
+    // Only the big Menu title at top
+    if(txt !== "Menu" || e.clientY > 220) return;
+
+    const now = Date.now();
+    if(now - lastTap > 1500) taps = 0;
+    lastTap = now;
+    taps++;
+
+    if(taps < 5) return;
+    taps = 0;
+
+    // Find the big page containing Menu title
+    let el = e.target;
+    while(el && el !== document.body){
+      if(el.offsetHeight > window.innerHeight * 0.5) break;
       el = el.parentElement;
     }
-    if(!txt.includes("Menu")) killMenu();
+    hiddenEl = (el && el !== document.body)
+      ? el
+      : document.getElementById("jbMenuPage");
+
+    if(!hiddenEl) return;
+
+    hiddenEl.style.setProperty("display", "none", "important");
+    alert("Menu hidden for 3 minutes");
+
+    setTimeout(function(){
+      hiddenEl.style.removeProperty("display");
+    }, 3 * 60 * 1000);
   }, true);
 })();
 </script>
-<!-- END JB RESCUE V3 -->
+<!-- END JB TAP MENU 5 TIMES -->
 
 
 
