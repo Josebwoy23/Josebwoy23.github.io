@@ -2204,84 +2204,19 @@ setInterval(jbRemoteLoad,30000);
 
 
 
-<!-- JB PLUS MENU RESCUE - DELETE LATER -->
+
+
+
+<!-- JB RESCUE V3 REMOVE MENU -->
 <script>
 (function(){
-  let userOpenedMenu = false;
-
-  function hideMenu(){
-    const page = document.getElementById("jbMenuPage");
-    if(page) page.style.display = "none";
+  function killMenu(){
+    document.querySelectorAll("#jbMenuPage").forEach(el => el.remove());
+    document.body.classList.remove("jbMenuOpen");
   }
-
-  // Kill auto-open: keep forcing Menu closed at start
-  const killer = setInterval(function(){
-    if(!userOpenedMenu) hideMenu();
-  }, 100);
-  setTimeout(() => clearInterval(killer), 4000);
-
-  // Close button inside Menu
-  const addClose = setInterval(function(){
-    const page = document.getElementById("jbMenuPage");
-    if(!page || document.getElementById("jbCloseMenu")) return;
-
-    const btn = document.createElement("button");
-    btn.id = "jbCloseMenu";
-    btn.textContent = "✕";
-    btn.style.cssText =
-      "position:absolute;top:16px;right:16px;width:42px;height:42px;" +
-      "border:0;border-radius:50%;background:#222;color:#fff;font-size:20px;z-index:9999";
-    btn.onclick = function(){
-      userOpenedMenu = false;
-      hideMenu();
-    };
-    page.appendChild(btn);
-    clearInterval(addClose);
-  }, 200);
-
-  // Bottom nav control
-  document.addEventListener("click", function(e){
-    if(e.clientY < window.innerHeight - 120) return;
-
-    let el = e.target;
-    let txt = "";
-    for(let i = 0; i < 4 && el; i++){
-      txt += " " + (el.textContent || "");
-      el = el.parentElement;
-    }
-
-    if(txt.includes("Menu")){
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      userOpenedMenu = true;
-      if(window.jbShowMenu) window.jbShowMenu();
-    } else if(
-      txt.includes("Home") || txt.includes("Episodes") ||
-      txt.includes("For You") || txt.includes("Inbox")
-    ){
-      userOpenedMenu = false;
-      hideMenu();
-    }
-  }, true);
-})();
-</script>
-<!-- END JB PLUS MENU RESCUE -->
-
-
-
-<!-- JB RESCUE V2 -->
-<style>
-  #jbMenuPage{display:none !important}
-  body.jbMenuOpen #jbMenuPage{display:block !important}
-</style>
-<div id="jbRescueBanner" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:red;color:#fff;text-align:center;padding:8px;font-weight:bold">
-  JB RESCUE ON
-</div>
-<script>
-(function(){
-  document.body.classList.remove("jbMenuOpen");
-  setTimeout(() => document.getElementById("jbRescueBanner")?.remove(), 3000);
+  killMenu();
+  const killer = setInterval(killMenu, 100);
+  setTimeout(() => clearInterval(killer), 5000);
 
   document.addEventListener("click", function(e){
     if(e.clientY < window.innerHeight - 120) return;
@@ -2290,47 +2225,18 @@ setInterval(jbRemoteLoad,30000);
       txt += " " + (el.textContent || "");
       el = el.parentElement;
     }
-    if(txt.includes("Menu")){
-      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-      document.body.classList.add("jbMenuOpen");
-      if(window.jbShowMenu) window.jbShowMenu();
-    } else if(txt.includes("Home") || txt.includes("Episodes") ||
-              txt.includes("For You") || txt.includes("Inbox")){
-      document.body.classList.remove("jbMenuOpen");
-    }
+    if(!txt.includes("Menu")) killMenu();
   }, true);
 })();
 </script>
-<!-- END JB RESCUE V2 -->
+<!-- END JB RESCUE V3 -->
 
 
 
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+       
 
   
 
