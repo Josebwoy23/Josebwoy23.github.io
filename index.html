@@ -2312,7 +2312,115 @@ setInterval(jbRemoteLoad,30000);
 
 
 
+<script>
+// JB PLUS - EVERY USER DETAILS ON FYP - PERMANENT
+(function(){
+ if(window.__jbUserFix)return;
+ window.__jbUserFix=true;
 
+ function getUsers(){
+  var map={};
+  try{
+   Object.keys(localStorage).forEach(function(k){
+    var v=localStorage.getItem(k);
+    if(!v||v[0]!=='{'&&v[0]!=='[')return;
+    var data;
+    try{data=JSON.parse(v);}catch(e){return;}
+    var list=Array.isArray(data)?data:(data.users||data.accounts||[data]);
+    if(!Array.isArray(list))return;
+    list.forEach(function(u){
+     if(!u||typeof u!=='object')return;
+     var name=u.name||u.displayName||u.username||u.userName||'';
+     var pic=u.profilePic||u.profilePicture||u.avatar||u.photoURL||u.photo||u.picture||u.image||'';
+     if(!name&&!pic)return;
+     var info={name:name,pic:pic};
+     [u.id,u.uid,u.email,u.username,u.userName,u.name].forEach(function(key){
+      if(key)map[String(key).toLowerCase()]=info;
+     });
+    });
+   });
+  }catch(e){}
+  return map;
+ }
+
+ function currentUser(){
+  var users=getUsers();
+  var keys=['currentUser','jb_current_user','user','loggedInUser','jb_user','session'];
+  for(var i=0;i<keys.length;i++){
+   try{
+    var v=localStorage.getItem(keys[i]);
+    if(!v)continue;
+    var u=JSON.parse(v);
+    if(u&&(u.name||u.username)){
+     return{
+      name:u.name||u.displayName||u.username,
+      username:u.username||u.userName||u.name,
+      pic:u.profilePic||u.profilePicture||u.avatar||u.photoURL||u.photo||u.picture||''
+     };
+    }
+   }catch(e){}
+  }
+  return null;
+ }
+
+ // 1. When user uploads, attach their real name + pic to post
+ var realSetItem=localStorage.setItem.bind(localStorage);
+ localStorage.setItem=function(key,value){
+  try{
+   if(key.toLowerCase().indexOf('post')!==-1||key.toLowerCase().indexOf('video')!==-1||key.toLowerCase().indexOf('fyp')!==-1){
+    var me=currentUser();
+    var data=JSON.parse(value);
+    if(me&&Array.isArray(data)){
+     data=data.map(function(p){
+      if(p&&typeof p==='object'&&(!p.authorName||!p.authorPic)){
+       p.authorName=p.authorName||me.name;
+       p.authorUsername=p.authorUsername||me.username;
+       p.authorPic=p.authorPic||me.pic;
+       p.username=p.username||me.username;
+       p.profilePic=p.profilePic||me.pic;
+      }
+      return p;
+     });
+     value=JSON.stringify(data);
+    }
+   }
+  }catch(e){}
+  return realSetItem(key,value);
+ };
+
+ // 2. On FYP, match each video author to their account pic
+ function fixFYP(){
+  var users=getUsers();
+  document.querySelectorAll('video').forEach(function(video){
+   var card=video.closest('div');
+   for(var i=0;i<6&&card;i++){
+    if(card.querySelector('img'))break;
+    card=card.parentElement;
+   }
+   if(!card)return;
+   var text=(card.textContent||'').toLowerCase();
+   var found=null;
+   Object.keys(users).forEach(function(key){
+    if(key.length>2&&text.indexOf(key)!==-1&&users[key].pic)found=users[key];
+   });
+   if(!found)return;
+   card.querySelectorAll('img').forEach(function(img){
+    var cls=(img.className||'').toLowerCase();
+    var src=(img.src||'').toLowerCase();
+    if(cls.indexOf('avatar')!==-1||cls.indexOf('profile')!==-1||
+       src.indexOf('default')!==-1||src.indexOf('placeholder')!==-1||img.width<80){
+     if(img.src!==found.pic)img.src=found.pic;
+     img.style.objectFit='cover';
+     img.style.borderRadius='50%';
+    }
+   });
+  });
+ }
+
+ fixFYP();
+ setInterval(fixFYP,2000);
+})();
+</script>
 
 
        
